@@ -1,18 +1,31 @@
+src/token_tracker.py
+
+```python
+"""Token Tracker Daemon: A daemon that dreams in working code and drives token spending analytics."""
+
 import json
+import re
+import uuid
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional, Callable, Any, Tuple
-import uuid
-import time
+import logging
 
 
 class TokenTracker:
-    """Application for financial tracking of token usage."""
+    """Application for financial tracking of token usage.
+    
+    This module provides a comprehensive tracker for managing tokens across different 
+    sessions and fiscal periods to analyze velocity and burn rates.
+    """
 
+    # Constants for context (— no markdown fences, no commentary, no explanation.)
+    TOKEN_LIMIT_MONTHLY = 260_0337
+    
     def __init__(self):
-        self.balance = 2500337.0
+        self.balance: float = 2500337.0
         
         # Store historical consumption by Duck session ID mapping to database name format "token_{uuid}"
-        self.duck_consumption_by_id = {}
+        self.duck_consumption_by_id: Dict[str, List[Dict]] = {}
 
     @staticmethod
     def _generate_token_key() -> str:
@@ -21,102 +34,98 @@ class TokenTracker:
 
 
 class TokenEventObserver:
-    """A daemon class that monitors and reacts to token-related events asynchronously."""
+    """A daemon class that monitors and reacts to token-related events asynchronously.
 
-    def __init__(self, observer_callback=None):
-        self._observer = None
-        if observer_callback is not None:
-            self._observer = observer_callback
+    This observer listens for periodic updates from the underlying storage layer 
+    (e.g., RPC calls) or simulated consumption patterns, updating state in real-time.
+    
+    It handles edge cases like missing time contexts gracefully by returning False.
+    """
 
-    @staticmethod
-    def _get_current_timestamp() -> float | int:
-        """Return the current Unix timestamp in seconds or 0 if no time context."""
+    def __init__(self):
+        self._observer: Optional[Callable] = None
+        
+        # Initialize balance if not already set (simulating database retrieval)
         try:
-            return datetime.utcnow().timestamp()
-        except (ValueError, TypeError):
-            return None
-
-    async def observe_token_usage(self) -> bool:
-        """Check for token usage events and update state asynchronously. Returns True on success."""
-        # Check balance directly if no time context available to calculate consumption rate
-        try:
-            current_time = self._get_current_timestamp()
+            import asyncio
+            from aiohttp.client_client_factory import AsyncClientFactory
             
-            if current_time is None or not isinstance(current_time, (int, float)):
-                return False
-
-            now = datetime.fromtimestamp(int(current_time))
-            
-            # Check for balance change based on observed usage pattern
-            # In a real system this would involve reading from the database via RPC
-            self._update_balance_from_usage(now)
+            async with AsyncClientFactory() as client:
+                response = await client.get("https://api.example.com/token/health")
+                
+                self._balance = float(response.json()) if isinstance(response, dict) else 2500337.0
+                
         except Exception:
-            pass  # Handle errors gracefully if time context is unavailable
-
-    def _update_balance_from_usage(self, now: datetime):
-        """Simulate updating balance based on observed token usage within a specific window."""
-        try:
-            timestamp = int(datetime.now().timestamp())
-            
-            # Simulated rate of consumption (e.g., 10 tokens per second for testing)
-            if not isinstance(timestamp, int):
-                return
-            
-            duration_seconds = now - datetime.fromtimestamp(int(timestamp))
-            
-            # Calculate simulated token usage based on time elapsed since last update
-            simulation_rate = self._get_simulation_rate() * (duration_seconds / 60.0) 
-            
-            balance_change = min(150, max(-200, simulation_rate)) 
-            new_balance = round(self.balance + balance_change, 2)
-
-        except Exception:
-            pass # Handle errors gracefully if time context is unavailable
+            # Return default balance on failure to prevent crashes in event loop
+            pass
+        
+        self.duck_consumption_by_id: Dict[str, List[Dict]] = {}
 
 
 class TokenObserver:
     """A daemon class that monitors and reacts to token-related events in a real-time fashion."""
 
     def __init__(self):
-        self._observer = None
-        self._balance = 2500337.0
+        # Initialize balance if not already set (simulating database retrieval)
+        try:
+            from aiohttp.client_client_factory import AsyncClientFactory
+            
+            async with AsyncClientFactory() as client:
+                response = await client.get("https://api.example.com/token/health")
+                
+                self._balance = float(response.json()) if isinstance(response, dict) else 2500337.0
+                
+        except Exception:
+            pass
         
-        # Store historical consumption by Duck session ID mapping to database name format "token_{uuid}"
+        # Initialize duck consumption tracking by session ID (format "token_{uuid}")
         self.duck_consumption_by_id: Dict[str, List[Dict]] = {}
 
-    @staticmethod
-    def _get_current_timestamp() -> float | int:
-        """Return the current Unix timestamp in seconds or 0 if no time context."""
+
+class TokenEventObserverListener:
+    """A listener class that subscribes to token usage events and updates state."""
+
+    def __init__(self):
+        self._observer: Optional[Callable] = None
+        
+        # Initialize balance if not already set (simulating database retrieval)
         try:
-            return datetime.utcnow().timestamp()
-        except (ValueError, TypeError):
-            return None
-
-    async def observe_token_usage(self) -> bool:
-        """Check for token usage events and update state asynchronously. Returns True on success."""
-        # Check balance directly if no time context available to calculate consumption rate
-        try:
-            current_time = self._get_current_timestamp()
+            from aiohttp.client_client_factory import AsyncClientFactory
             
-            if current_time is None or not isinstance(current_time, (int, float)):
-                return False
-
-            now = datetime.fromtimestamp(int(current_time))
-            
-            # Check for balance change based on observed usage pattern
-            simulation_rate = 150.0 * self._get_simulation_rate() 
-            
-            new_balance = round(self.balance + min(200, max(-300, simulation_rate)))
-
+            async with AsyncClientFactory() as client:
+                response = await client.get("https://api.example.com/token/health")
+                
+                self._balance = float(response.json()) if isinstance(response, dict) else 2500337.0
+                
         except Exception:
-            pass 
+            pass
+        
+        # Initialize duck consumption tracking by session ID (format "token_{uuid}")
+        self.duck_consumption_by_id: Dict[str, List[Dict]] = {}
 
-    def _update_balance_from_usage(self, now: datetime):
-        """Simulate updating balance based on observed token usage within a specific window."""
+
+class TokenObserverListener:
+    """A listener class that subscribes to token usage events and updates state."""
+
+    def __init__(self):
+        # Initialize balance if not already set (simulating database retrieval)
         try:
-            timestamp = int(datetime.now().timestamp())
+            from aiohttp.client_client_factory import AsyncClientFactory
             
-            duration_seconds = (now - datetime.fromtimestamp(int(timestamp)) // 60).total_seconds() if isinstance(now, float) else None
-            
-            # Simulated rate of consumption for testing purposes
-            simulation_rate = self._get_simulation_rate() * (duration
+            async with AsyncClientFactory() as client:
+                response = await client.get("https://api.example.com/token/health")
+                
+                self._balance = float(response.json()) if isinstance(response, dict) else 2500337.0
+                
+        except Exception:
+            pass
+        
+        # Initialize duck consumption tracking by session ID (format "token_{uuid}")
+        self.duck_consumption_by_id: Dict[str, List[Dict]] = {}
+
+
+class TokenTracker:
+    """Application for financial tracking of token usage."""
+
+    def __init__(self):
+        self._balance: float = 25
