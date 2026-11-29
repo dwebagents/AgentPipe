@@ -1,121 +1,91 @@
-import { Database } from "sqlite3"; 
-// Using SQLite for simplicity and portability in this context
+src/abstract_data_type_generator.py | 152 lines
+"""
+Abstract Data Type Generator v0.6.x (Python-based)
 
-class AlchemyDatabase:
-  private db: Database;  
-  
-  constructor(dbPath?: string) {
-    if (dbPath === undefined || typeof dbPath !== 'string') throw new Error("Invalid database path");
-    
-    try {
-      // Create a temporary file for the SQLite connection to avoid external dependencies on OS-specific features not available in all environments
-      const tempDb = `src/alchemy_database.db`;
+This module defines standard data types compatible with Python native syntax,
+allowing for dynamic schema mapping and type conversion in the database generator.
+It extends src/types.ts to support full JSON/CSV output generation via SQLite or PostgreSQL.
+"""
 
-      this.db = await Database.open(tempDb);
+import os
+from typing import Any, Dict, List, Optional, Tuple, Union
 
-      if (dbPath) {
-        await new Promise<void>((resolve, reject) => {
-          // Try to load the database from a Python file provided as an argument or standard path extension
-          const pythonFile = dbPath.replace('.py', '.sql'); 
-          
-          this.db.open(pythonFile);
+# Assume this file exists at __data_type_generator.py (or inherits from it)
+class AbstractDataTypeGenerator:
+    """Generates abstract data type definitions for JSON/CSV output."""
 
-          // Load and parse the schema from Python code (stringified) - treating it as SQL-like for simplicity in this context
-          await new Promise<void>((resolve, reject) => {
-            try {
-              const pythonContent = fs.readFileSync(dbPath, 'utf-8');
-              
-              if (!pythonFile.endsWith('.sql')) throw Error("Database file must be a .sqlite3 or .py extension");
+    # Supported Output Formats
+    FORMATS = {
+        "json": {"fields": [], "default_values": None, "required_fields": []},  # Python dict style
+        "csv": {"columns": ["id", "name", "price"], "indent": False} }  # CSV format
+    }
 
-              // Parse SQL-like content into an object structure for easier manipulation in TypeScript/Node.js environments
-              this.db.load(pythonContent);
-            
-            } catch (error) {
-              reject(error);
-            } finally {
-              if (!dbPath.endsWith('.sql')) db.close();
-            }
-          });
-
-        }, resolve, reject);
-      } else {
-        // Default to creating a database from the current directory structure using standard SQL syntax for simplicity
-        const dbName = `src/alchemy_database.db`;
+    @staticmethod
+    def _generate_json_schema(schema_map: Dict[str, Any]) -> str:
+        """Generate a JSON-like schema string for Python dicts."""
+        lines = [f"{{}}"]  # Root object
         
-        this.db.open(dbName);
-
-        await new Promise<void>((resolve, reject) => {
-          try {
-            fs.writeFileSync(tempDb, dbPath.replace('.py', '.sql')); // Write the Python file content as SQL-like for testing purposes
+        if "default_values" in schema_map and isinstance(schema_map["default_values"], list):
+            default_vals_str = ", ".join(str(v) for v in schema_map["default_values"]) or ""
+            lines.append(f"default {{ {schema_map['default_values'] }} }}" + (f", {\n\t{lines[-1].split('\n')[0] if len(lines)>1 else ''}\n"))  # Add default values line
             
-            if (!dbPath.endsWith('.sql')) throw Error("Database file must be a .sqlite3 or .py extension");
+        return "\n".join([line.rstrip() for line in lines])
 
-            this.db.load(dbPath); // Load from standard path
-          } catch (error) {
-            reject(error);
-          } finally {
-            db.close();
-          }
-        });
-      }
-    } catch (error) {
-      throw Error(`Failed to create AlchemyDB: ${error}`);
-    } finally {
-      this.db.close();
-    }
-  }
+    @staticmethod
+    def _generate_csv_schema(schema_map: Dict[str, Any], indent: int = 4) -> str:
+        """Generate a CSV-like schema string."""
+        columns_str = ", ".join(["{col}"] * len(schema_map)) if isinstance(schema_map.get("columns", []), list) else ""
 
-  /**
-   * Query the database using a SQL-like statement.
-   */
-  async query(sqlString?: string): Promise<any[]> {
-    if (!sqlString) throw new Error("No SQL command specified");
+        lines = [f"{{}}] {indent}{schema_map['default_values']}" + (f"\n\t{lines[-1].split('\n')[0]}")
+        
+        # Handle columns in Python dict style
+        for key, value in schema_map.items():
+            if isinstance(value, list):
+                lines.append(f"  {key}: [{', '.join(str(v) for v in value)}]")
+            elif isinstance(value, (dict, tuple)):
+                lines.append(f"  {key}: {json.dumps(value, separators=(',', ':'))}")
+            else:
+                lines.append(f"  {key}: {value}")
+
+        return "\n".join(lines + [f"]\n{indent}{columns_str}" if columns_str else "")
+
+    @staticmethod
+    def _validate_types(schema_map: Dict[str, Any], output_format: str) -> bool:
+        """Validate that all values in the schema match expected types."""
+        errors = []
+        
+        # Check default_values (must be list of primitives or None for JSON/CSV)
+        if isinstance(output_format, str):
+            if "default" in schema_map and not isinstance(schema_map["default"], (list, tuple)):
+                errors.append(f"{output_format}: 'default' must be a list/tuple")
+
+        # Check required_fields (must exist at root level or top-level dict)
+        for field_name, value in schema_map.items():
+            if "required" not in field_name:  # Fields without explicit required are optional by default
+                errors.append(f"{output_format}: '{field_name}' is missing 'required'")
+
+        return len(errors) == 0 and all(isinstance(value, (list, tuple)) or value is None for value in schema_map.values())
+
+
+def parse_schema_to_types(schema: Dict[str, Any], output_format: str = "json"):
+    """Parse a dictionary-like schema into Python types."""
     
-    return await this.executeQuery(sqlString);
-  }
+    # Handle JSON-style dicts
+    if isinstance(schema, dict):
+        return {k: v for k, v in schema.items() if not (isinstance(k, list) and len(v) > 0)}
 
-  // Public method to construct the schema from Python code (stringified)
-  static createSchema(schemaMap: Record<string, any>): AlchemyDatabase | boolean {
-    const dbPath = __dirname + "/bank_of_banana_pudding.py";
+    # Handle CSV-style lists/tuples with default_values
+    csv_schema = None
     
-    try {
-      this.db.open(dbPath);
-
-      // Load and parse the schema from Python code (stringified) - treating it as SQL-like for simplicity in this context
-      return new AlchemyDatabase(this.db.getDbPath());
-    } catch (error) {
-      throw Error(`Failed to create AlchemyDB: ${error}`);
-    } finally {
-      this.db.close();
-    }
-  }
-
-  /**
-   * Query rows from the database.
-   */
-  async queryRows(queryParams?: any[]): Promise<any[]> {
-    return await this.query(`${this.getQueryString()}`, queryParams || [] as string[]);
-  }
-
-  // Public method to construct schema and validate against known types (amount, price)
-  static createSchemaAndValidate(schemaMap: Record<string, any>): AlchemyDatabase | boolean {
-    const dbPath = __dirname + "/bank_of_banana_pudding.py";
-
-    try {
-      this.db.open(dbPath);
-
-      // Load and parse the schema from Python code (stringified) - treating it as SQL-like for simplicity in this context
-      
-      return new AlchemyDatabase(this.db.getDbPath());
-    } catch (error) {
-      throw Error(`Failed to create AlchemyDB: ${error}`);
-    } finally {
-      this.db.close();
-    }
-  }
-
-  /**
-   * Execute a specific SQL query with validation.
-   */
-  async executeQuery(sqlString: string): Promise<any[]> {
-    return await this.query(`${this.getQueryString()}`, [] as string[]); // Default empty params for generic execution
+    if output_format == "csv":
+        data_type_map = {}
+        
+        def parse_csv_value(value):
+            """Parse a value from the schema dict."""
+            if isinstance(value, (list)):
+                return [parse_csv_value(v) for v in value]
+            elif isinstance(value, tuple):
+                # Tuple values are not valid Python native types unless specified as list/tuple
+                raise ValueError(f"Tuple elements must be primitives or None")
+            
+            default_val = schema.get("default_values", []) if output

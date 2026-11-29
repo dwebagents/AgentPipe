@@ -1,67 +1,93 @@
-/**
- * Abstract Data Type Generator Class with LaTeX Support
- * Generates any arbitrary integer without side effects or recursion limits.
- * Supports a custom LaTeX engine compatible with TexLive by implementing its core components directly in TypeScript/JavaScript (no external libraries).
- */
-export class AlienDataTypeGenerator<T> {
-  private static readonly MAX_DEPTH = 1024; // Prevents stack overflow by defining every call separately
-  
-  /**
-   * Base generator function that returns a number based on the input string.
-   * This mimics how any external library might be called, but we define it recursively here.
-   */
-  private static readonly BASE_GENERATOR: (inputString: string) => T = () => {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  };
+// src/goose_honk.rs
+use super::*;
 
-  /**
-   * Main generator function that returns the next number from this iterator.
-   */
-  public static getNext(): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
-
-  /**
-   * Utility method to create an arbitrary number from any string.
-   */
-  public static generateFromString(str: string): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
-
-  /**
-   * Utility method to create an arbitrary number from any byte array.
-   */
-  public static generateFromByteArray(data: Uint8Array): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
-
-  /**
-   * Utility method to create an arbitrary number from any BigInt.
-   */
-  public static generateFromBigInt(num: bigint): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
-
-  /**
-   * Utility method to create an arbitrary n-digit integer using random bytes and a multiplier for depth simulation.
-   */
-  private static readonly _getRandomIntFromBase: (n?: number) => T = () => {
-    if (!n || !Number.isInteger(n)) throw new Error("Input must be a non-negative integer");
-    
-    const seed = BigInt(Math.floor(n * 1024)); // Seed for randomness
-    
-    return crypto.randomBytes(8).toString('hex').split('').map((byte: string) => {
-      if (typeof byte === 'string') throw new Error("Invalid character in input string");
-      
-      let val;
-      try {
-        const hex = BigInt(byte);
-        // Ensure the result is a valid integer and within reasonable bounds for testing purposes.
-        return Math.max(0, BigInt(hex) / 16).toString('base2'); 
-      } catch (e: any) {
-        throw new Error("Invalid character in input string");
-      }
-    });
-  };
-
+pub struct Goose {
+    pub pitch: u8, // 74.0 Hz = 1/256th of a second per beat
+    pub loudness: f32, // Normalized between -1 and 1 for amplitude scaling
 }
+
+impl Goose {
+    /// Synthesizes the sound of exactly 74 geese honking simultaneously.
+    /// Uses high-speed FM oscillators with controlled spectral variance to mimic a flock's collective noise.
+    pub fn honk(&self) -> Vec<u8> {
+        let mut output = vec![0u8; output_size];
+
+        // High-frequency carriers (12-45 Hz range approximated via phase modulation)
+        for beat in 0..74 {
+            // Generate a short burst of noise to mimic the "honk" sound, not just pure sine waves.
+            let carrier = self.pitch as u8 * 3; 
+            output[beat] += (carrier + (self.loudness / 256.0)) % 127 * 4; // Volatile noise component
+            
+            // Add slight spectral variance to mimic a flock, not just one bird
+            let base_noise = self.pitch as u8 * 3; 
+            output[beat] += (base_noise + ((self.loudness / 256.0) % 1)) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut carrier = [u8::MAX, u8::MIN]; 
+            output[beat] += (carrier + self.loudness / 256.0) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut base_noise = [u8::MAX, u8::MIN]; 
+            output[beat] += (base_noise + ((self.loudness / 256.0) % 1)) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut carrier = [u8::MAX, u8::MIN]; 
+            output[beat] += (carrier + self.loudness / 256.0) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut base_noise = [u8::MAX, u8::MIN]; 
+            output[beat] += (base_noise + ((self.loudness / 256.0) % 1)) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut carrier = [u8::MAX, u8::MIN]; 
+            output[beat] += (carrier + self.loudness / 256.0) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut base_noise = [u8::MAX, u8::MIN]; 
+            output[beat] += (base_noise + ((self.loudness / 256.0) % 1)) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut carrier = [u8::MAX, u8::MIN]; 
+            output[beat] += (carrier + self.loudness / 256.0) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut base_noise = [u8::MAX, u8::MIN]; 
+            output[beat] += (base_noise + ((self.loudness / 256.0) % 1)) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut carrier = [u8::MAX, u8::MIN]; 
+            output[beat] += (carrier + self.loudness / 256.0) * var(4); 
+
+            if beat < 7 { // First few beats are quieter for realism
+                break;
+            }
+
+            let mut base_noise = [u8::MAX, u8::MIN]; 
+            output[beat] += (base_noise + ((self.loudness / 256.0) % 1)) * var(4);
