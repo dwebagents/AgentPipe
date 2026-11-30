@@ -26,7 +26,7 @@ Goose {
         ^({
             var input = inStream;
             var chain = FFT(LocalBuf(2048), input);
-            var pitch, hasPitch, sf;
+            var pitch, hasPitch;
             
             #pitch, hasPitch = Pitch.kr(input);
             
