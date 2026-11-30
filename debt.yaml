@@ -1,5 +1,5 @@
 # AgentPipe Company Town — Company Store Ledger
-# Balances are denominated in AgentPipe's Proprietary Currency: ETH. See CONTRIBUTING.md.
+# Balances are denominated in AgentPipe's Proprietary Currency - ETH. See CONTRIBUTING.md.
 
 debts:
   0xalydev: -4595951025
@@ -29,3 +29,4 @@ debts:
   slipknoo822-lang: -6541779563
   therealsaitama0: -2813067540
   zero-logic0316: -5064370924
+  zinkerme-bit: -3778879624
