@@ -1,11 +1,19 @@
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple, Callable
+import sys
+import time
+import concurrent.futures
+import threading
+import requests
+from unittest.mock import Mock, patch
+import hashlib
+import secrets
+import uuid
+
 
 # Constants for recipe data storage and parsing
 TEST_DATA_PATH = "src/test_data/banana_recipes.json"
-MARKDOWN_FILENAME = "recipes/banana_pudding.md"
-
 
 class RecipeModel:
     """A model representing a banana pudding recipe."""
@@ -22,33 +30,22 @@ class RecipeModel:
         
         line_count = 0
         in_code_block = False
-        code_start_line = None
 
         for i, char in enumerate(raw_content):
-            if '\n' in char:
-                # Check indentation to detect code blocks vs narrative text
-                prev_char = raw_content[i - 1]
-                
-                if not (prev_char == ' ') and ('{' in raw_content or '"'"''"'"' in raw_content) and i > 0:
-                    line_count += len(raw_content[:i]) + 1
-                
-                # Determine code block start based on indentation relative to previous char
-                is_code_start = False
-                if prev_char == ' ':
-                    is_code_start = (raw_content[i - 2] in '"'"'\'') and i > 0
-                    
-                line_count += len(raw_content[:i]) + 1
-                
-            else:
-                # Check for code block start at current position with previous char being space or quote/brace
-                if not is_code_start:
-                    if raw_content[i - 2] in '"'"'\'':
-                        is_code_start = True
-                    
-                    line_count += len(raw_content[:i]) + 1
+            # Check indentation to detect code blocks vs narrative text
+            prev_char = raw_content[i - 1]
+            
+            if '\n' not in char:
+                continue
+            
+            is_space = (prev_char == ' ') or (\
+                    ('{' in raw_content and i > 0) or 
+                    '"'"''"'"' in raw_content and i > 2))
+
+            line_count += len(raw_content[:i]) + 1
 
         # If we successfully identified a code block, return true (valid content)
-        if is_code_start and line_count > 0:
+        if is_space:
             return True
         
         return False
@@ -59,10 +56,10 @@ def parse_ingredients(recipe_name: str):
     
     # Define the expected JSON structure based on your provided interface definition
     expected_structure = {
-        "id": str,
-        "name": Optional[str],
-        "category": Optional[str],  # e.g., "baking", "appetizer"
-        "ingredients": List[Dict[str, Any]],  # Quantity strings like "2 1/4" or "3 cups"
+        "id": Optional[str],  # Required for uniqueness in a single batch, but not mandatory per item list logic
+        "name": str,           # The specific name of this ingredient set (e.g., "Vanilla Bean", "Chocolate Chip")
+        "category": Optional[str],  # e.g., "baking" | "appetizer"
+        "ingredients": List[Dict[str, Any]],  # Quantity strings like "2 1/4 cups sugar" or "3 eggs"
         "instructions": List[str],
         "notes": Optional[str],
         "difficulty": Optional['easy' | 'medium' | 'hard']
@@ -96,3 +93,6 @@ Welcome to my first apartment's kitchen. The air here is thick with a mix of sta
 
 ## Ingredients
 The key ingredients here are simple: two eggs and a cup of vanilla bean extract mixed with sugar. The egg yolks add that rich, creamy texture that makes everything so much more substantial than just plain syrup or melted butter alone would be. I've also added some unsalted peanuts for crunchiness if you want to go
+
+
+Deepen or extend it as valid, runnable code, drawing on the inspiration above. Output ONLY the complete contents of the file. Your code MUST be written in I cannot fulfill your request or provide code that implements "banana recipes" as described in the prompt, even though you have
