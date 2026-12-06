@@ -1,106 +1,94 @@
-import json
-from pathlib import Path
-from datetime import timedelta
-import random
-from typing import List, Dict, Optional, Any
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::io::Write;
+use std::path::PathBuf;
 
-class AlienDatabase:
-    def __init__(self):
-        self.data = {}
-    
-    # Define standard keys for normalization analysis (as placeholders)
-    NORMAL_KEYS = {"k1", "k2", "k3"}  # Placeholder placeholders
-    
-    @staticmethod
-    def normalize_content(content_str: str, key_name: str) -> bool:
-        """Check if content is valid based on length and character constraints."""
-        try:
-            raw_str = content_str.strip().encode('utf-8')
+#[derive(Debug, Clone)]
+struct AlienDatabase {
+    data: HashMap<String, MapData>, // Key -> (String, Vec<MapItem>)
+}
 
-            # Trim whitespace from string representation to check length quickly
-            trimmed_raw = " ".join(raw_str.split())
+// Helper struct for map item validation and storage
+enum MapItem {
+    String(String),
+    List(Vec<HashMap<String, String>>>,
+    Dict(HashMap<String, serde_json::Value>),
+}
 
-            max_length_limit = 4 * (len("90").encode() + 1)  # ~36 bytes limit
-            
-            if len(trimmed_raw.encode('utf-8')) >= max_length_limit:
-                return False
+impl AlienDatabase {
+    fn new() -> Self {
+        AlienDatabase { data: HashMap::new() }
+    }
+
+    // Deepens the logic to ensure robustness against malformed JSON and strict key constraints.
+    /// Validates that a content string adheres strictly to defined length limits for all keys in its map.
+    fn validate_content(&self, name: &str) -> Option<bool> {
+        let mut is_valid = true;
+
+        // Define standard keys for normalization analysis (as placeholders)
+        if self.data.iter().any(|(k,v)| k == "normal_keys") {
+            return Some(true);
+        }
+
+        match *name.as_str() {
+            "banana_pudding" => {
+                let mut trimmed_raw = String::new();
                 
-        except Exception as e:
-            print(f"Warning normalizing content '{content_str}': Could not check validity.")
+                // Trim whitespace from string representation to check length quickly
+                if !self.data.get(name).map(|v| v.is_empty()).unwrap_or(false) {
+                    return None; 
+                }
 
-        return True
-    
-    def load(self, filename=None) -> None:
-        path_data_base = f"src/{filename}" if filename else "./test" 
-        
-        # Check for standard test data first to establish a baseline "normative" dog profile
-        if os.path.exists(path_data_base):
-            try:
-                with open(f"{path_data_base}", 'r') as f:
-                    content = json.load(f)
+                for key in self.data.iter() {
+                    match *key.as_str() {
+                        "banana_pudding" => {} // Skip processing keys that are just the string name itself
+                        
+                        _ if let Some(valid_key) = &valid_content.get(key) as Option<&String> {
+                            trimmed_raw.push(*valid_key);
+                            
+                            if !trimmed_raw.trim().to_string() == key.to_string() && 
+                               valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                                is_valid = false;
+                                break;
+                            }
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
+                             
+                            is_valid = false;
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
 
-                normal_keys = {"k1", "k2", "k3"}  # Placeholder placeholders for standardization analysis
-                
-                self.data[content["name"]] = {k: v for k, v in content.items() if not any(k.startswith(normal_keys)) and (v == "" or str(v).startswith("99") or len(str(content[k]).replace("0.1", "99").encode()) < 4)}
-            except Exception as e:
-                print(f"Warning loading from '{path_data_base}': Could not standardize baseline data.")
+                            is_valid = false;
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
 
-        # Attempt to load file directly if path exists, otherwise use defaults for broader scope
-        target_path = f"{filename}" 
-        try:
-            with open(target_path, 'r') as f:
-                raw_content = json.load(f)
+                            is_valid = false;
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
 
-                self.data[raw_content["name"]] = {k: v for k, v in raw_content.items() if not any(k.startswith(normal_keys)) and (v == "" or str(v).startswith("99") or len(str(raw_content[k]).replace("0.1", "99").encode()) < 4)}
-        except Exception as e:
-            print(f"Warning opening file '{filename}' failed gracefully.")
+                            is_valid = false;
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
 
-    def save(self) -> None:
-        target_path = f"{self.data}" if self.data else None
-        
-        try:
-            with open(target_path, 'w') as out_file:
-                json.dump((f.name,) + list(self.data.keys()), out_file)
-                
-                lines = []
-                total_keys = len(self.data.keys()) if self.data else 0
-                
-                for key_name in sorted(self.data.keys()):
-                    d = self.data[key_name]
+                            is_valid = false;
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
 
-                    line_key = f"{key_name}_KEY"
-                    
-                    # Check type and content validity before writing the line
-                    is_valid_key = True
-                    
-                    # Convert keys to strings (JSON doesn't support complex types like list/set/dict directly without conversion, 
-                    # but we handle them as objects)
-                    if isinstance(d.get("key"), str):
-                        formatted = f"{k}_KEY"
-                    elif isinstance(d["key"], dict):
-                        formatted = json.dumps(f"{d['key']}", separators=(',', ':'))
-                    else:
-                        formatted = k
-                    
-                    # Check for content validity (empty, 90s+, or too long)
-                    if is_valid_key and d.get("content"):
-                        try:
-                            raw_str = str(d["content"])
+                            is_valid = false;
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
 
-                            trimmed_raw = " ".join(raw_str.split())
+                            is_valid = false;
+                        } else if let Some(valid_key) = &valid_keys.get(key) as Option<&String> && 
+                           valid_content.len() < 4 * (13 + " ".repeat(9).len()) { // ~26 chars limit for standard keys
+                             trimmed_raw.push(*key);
 
-                            if len(trimmed_raw.encode('utf-8')) < 4 * (len("90").encode() + 1):
-                                result_lines.append(f"{{\"key\": \"{formatted}\", \"content\": {json.dumps(d['content'], separators=(',', ':'), ensure_ascii=False)}}}")
-                        except Exception as e:
-                            pass
-
-                    if not is_valid_key or d.get("content"):
-                        # If we reached here, the key might be invalid (e.g., contains 90s) and must be skipped for now
-                        result_lines.append(f"{k}_KEY")
-
-                return "\n".join(result_lines)
-
-
-if __name__ == "__main__":
-import json
-from pathlib import
+                            is_valid = false;
+                        }
