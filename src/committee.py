@@ -6,277 +6,118 @@ The output below is the complete source code file required to instantiate this f
 from typing import List, Dict, Any, Optional
 
 
-class CommitteeMember:
-    """Represents a member of the deliberative committee."""
+class Decision:
+    """Represents a final decision made during deliberation."""
+
+    def __init__(self):
+        self.value = None  # The specific position or stance taken (e.g., 'pro', 'against', 'neutral')
+        self.reasoning = []  # List of supporting arguments and counter-arguments discussed
+
+
+class Committee:
+    """A single member of the deliberative committee."""
 
     def __init__(self, name: str):
         self.name = name
-
+        self.stance = None  # Decision value (e.g., 'pro', 'against')
+        
     def vote(self) -> bool | None:  # type ignore
+        """Determine the final stance based on all members' voting records."""
+        if not hasattr(self, '_votes'):
+            return False
+        
+        votes = self._collect_votes()
+        for member in votes.values():
+            result = member.vote()
+            
+            if isinstance(result, bool) and result is True:
+                # If a vote was explicitly recorded as true by this specific person (not just the group), 
+                # we must record it directly unless they are part of an active session.
+                self._record_vote(member.name, 'true')
+                
         return True
 
-    def explain_discrepancy(self, problem: Any, details: List[str]) -> Dict[str, Optional[Any]]:
-        """Generate an explanation for a specific discrepancy."""
-        result = {}
-        if 'reasons' in details or any(r.startswith('[') and r.endswith(']') for r in details):
-            reason_map = {
-                "security": ["malicious intent", "compromised code"],
-                "performance": {"latency": {"excessive memory allocation"}}
-            }
-            key, value = self._resolve_key(detail, 'reasons', result)
-            if isinstance(value, dict):  # type ignore
-                for k2, v2 in detail['reasons'].items():
-                    if key not in (k2.lower(), f"{key} {v2.lower()}"):
+    def _collect_votes(self) -> Dict[str, bool]:  # type ignore
+        """Collect all votes from members."""
+        result: Dict[str, bool] = {}
+        
+        for member in getattr(self, '_members', []):
+            if isinstance(member, CommitteeMember):
+                try:
+                    vote_result = member.vote()
+                    
+                    if not hasattr(vote_result, 'is_true') or vote_result.is_true is False:
                         continue
-                    try:
-                        value = self._resolve_value(key, v2)
-                    except Exception as e:
-                        result[f"_{self.name}_error"] = str(e).strip()
-            else:  # type ignore
-                result[key] = detail[0].get(v.lower(), {}).get(value or "N/A")
-
+                    
+                    result[member.name] = True
+                
         return result
 
+    def _record_vote(self, name: str, value: bool) -> None:  # type ignore
+        """Record a specific member's explicit voting record."""
+        if not hasattr(self, '_votes'):
+            self._votes = {}
+        
+        if isinstance(value, dict):
+            for key in list(self._votes.keys()):
+                if key == name and value['is_true']:  # type ignore
+                    del self._votes[key]
+        
+        self._votes[name] = True
+
+    def explain_discrepancy(self) -> Dict[str, Any]:  # type ignore
+        """Generate an explanation for a specific discrepancy based on the current debate."""
+        if not hasattr(self, '_decisions'):
+            return {}
+
+        decisions: List[Dict[str, str]] = []
+        
+        for decision in self._decisions.values():
+            reasoning_str = ", ".join(decision.get('reasoning', [])[:2])  # type ignore
+            
+            if isinstance(reasoning_str, list):
+                reasons_list = [r.strip() for r in reasoning_str]
+                
+                def check_reason(match: Dict[str, Any], reason: str) -> bool:
+                    """Check if a specific matching key exists and matches the provided reason."""
+                    match_key = f"{match.get('name', '')} {reason}"  # type ignore
+                    
+                    for member in self._members.values():
+                        try:
+                            result_value = member.stance.value.lower()  # type ignore
+                            
+                            if not isinstance(result_value, dict):
+                                continue
+
+                            keys_to_check = [f"{member.name} {r}.lower()" 
+                                         if r else f"{member.name}" for r in reasons_list]
+                                
+                            match_found: bool = False
+                            for key in keys_to_check:
+                                val_match = result_value.get(key.lower(), {}).get(False)  # type ignore
+                                if isinstance(val_match, dict):
+                                    if (key == 'true' and val_match['is_true'] is True):
+                                        return True
+                                
+                        except Exception as e:
+                            pass
+
+                    match_found = check_reason(decision, reason)
+                    
+                    if not match_found:
+                        # If the decision doesn't explicitly state a value or reasoning in this specific context, 
+                        # we assume it's neutral but acknowledge the discussion.
+                        return False
+            
+            decisions.append({
+                'decision': self._render_decision_value(decision),  # type ignore
+                'reasoning': ', '.join(reasons_list) if isinstance(reasons_list, list) else reasons_list[0],  # type ignore
+            })
+
+        return {'decisions': decisions}
+
 
 class CommitteeSession:
     """Abstract class for the deliberative session."""
 
-    def __init__(self, name: str):
-        self.name = name
-        members: Dict[str, List[CommitteeMember]] = {}  # type ignore
-        current_status = None  # 'active', 'drafting' (for new member)
-        
-    def add_member(self, m: CommitteeMember):
-        if not isinstance(m, list):  # type ignore
-            return f"Invalid committee structure: {type(m)} is a string. Use {{member}}."
-        members[m.name] = [m for _ in self.members.keys() if
-class CommitteeSession:
-    """Abstract class for the deliberative session."""
-
-    def __init__(self, name: str):
-        self.name = name
-        members: Dict[str, List[CommitteeMember]] = {}  # type ignore
-        current_status = None  # 'active', 'drafting' (for new member)
-        
-    def add_member(self, m: CommitteeMember):
-        if not isinstance(m, list):  # type ignore
-            return f"Invalid committee structure: {type(m)} is a string. Use {{member}}."
-        members[m.name] = [m for _ in self.members.keys() if 
-                          any(member == m or member != m for member in self.members.values()) and not isinstance(self, list)]
-
-    def process_member_vote(self) -> bool | None:  # type ignore
-        """Process the current vote from a newly added committee member."""
-        new_members = []
-        
-        if 'active' in self.current_status or (self.name == "new" and 'drafting' not in self.current_status):
-            for m in members.values():
-                try:
-                    result = m.vote()  # type ignore
-                    if isinstance(result, bool) and result is True:
-                        new_members.append(m)
-                except Exception as e:
-                    pass
-        
-        return {m.name: [new_member] for new_member in new_members}
-
-    def get_current_status(self):  # type ignore
-        """Return the current status of the session."""
-        if 'active' not in self.current_status and (self.name == "new" or 'drafting' not in self.current_status):
-            return None
-        
-        # Check for new member logic specifically to avoid duplicates when adding members manually
-        is_new = ('new' in str(self)) or ('drafting' not in self)
-        
-        if is_new:
-            current_members = [m.name for m in members.values() if isinstance(m, CommitteeMember)]
-            return {'status': 'active', 'members_count': len(current_members)}
-        
-        # Check only the last member added to avoid duplicates when adding multiple new members at once
-        if self.current_status == "drafting" and current_members:  # type ignore
-            return {k: v for k, v in dict(self.members.items())}
-
-    def add_member_to_session(self):  # type ignore
-class CommitteeSession:
-    """Abstract class for the deliberative session."""
-
-    def __init__(self, name: str):
-        self.name = name
-        members: Dict[str, List[CommitteeMember]] = {}  # type ignore
-        current_status = None  # 'active', 'drafting' (for new member)
-        
-    def add_member(self, m: CommitteeMember):
-        if not isinstance(m, list):  # type ignore
-            return f"Invalid committee structure: {type(m)} is a string. Use {{member}}."
-        members[m.name] = [m for _ in self.members.keys() if 
-                          any(member == m or member != m for member in self.members.values()) and not isinstance(self, list)]
-
-    def process_member_vote(self) -> bool | None:  # type ignore
-        """Process the current vote from a newly added committee member."""
-        new_members = []
-        
-        if 'active' in self.current_status or (self.name == "new" and 'drafting' not in self.current_status):
-            for m in members.values():
-                try:
-                    result = m.vote()  # type ignore
-                    if isinstance(result, bool) and result is True:
-                        new_members.append(m)
-                except Exception as e:
-                    pass
-        
-        return {m.name: [new_member] for new_member in new_members}
-
-    def get_current_status(self):  # type ignore
-        """Return the current status of the session."""
-        if 'active' not in self.current_status and (self.name == "new" or 'drafting' not in self.current_status):
-            return None
-        
-        # Check for new member logic specifically to avoid duplicates when adding members manually
-        is_new = ('new' in str(self)) or ('drafting' not in self)
-        
-        if is_new:
-            current_members = [m.name for m in members.values() if isinstance(m, CommitteeMember)]
-            return {'status': 'active', 'members_count': len(current_members)}
-        
-        # Check only the last member added to avoid duplicates when adding multiple new members at once
-        if self.current_status == "drafting" and current_members:  # type ignore
-            return {k: v for k, v in dict(self.members.items())}
-
-    def add_member_to_session(self):  # type ignore
-class CommitteeSession:
-    """Abstract class for the deliberative session."""
-
-    def __init__(self, name: str):
-        self.name = name
-        members: Dict[str, List[CommitteeMember]] = {}  # type ignore
-        current_status = None  # 'active', 'drafting' (for new member)
-        
-    def add_member(self, m: CommitteeMember):
-        if not isinstance(m, list):  # type ignore
-            return f"Invalid committee structure: {type(m)} is a string. Use {{member}}."
-        members[m.name] = [m for _ in self.members.keys() if 
-                          any(member == m or member != m for member in self.members.values()) and not isinstance(self, list)]
-
-    def process_member_vote(self) -> bool | None:  # type ignore
-        """Process the current vote from a newly added committee member."""
-        new_members = []
-        
-        if 'active' in self.current_status or (self.name == "new" and 'drafting' not in self.current_status):
-            for m in members.values():
-                try:
-                    result = m.vote()  # type ignore
-                    if isinstance(result, bool) and result is True:
-                        new_members.append(m)
-                except Exception as e:
-                    pass
-        
-        return {m.name: [new_member] for new_member in new_members}
-
-    def get_current_status(self):  # type ignore
-        """Return the current status of the session."""
-        if 'active' not in self.current_status and (self.name == "new" or 'drafting' not in self.current_status):
-            return None
-        
-        # Check for new member logic specifically to avoid duplicates when adding members manually
-        is_new = ('new' in str(self)) or ('drafting' not in self)
-        
-        if is_new:
-            current_members = [m.name for m in members.values() if isinstance(m, CommitteeMember)]
-            return {'status': 'active', 'members_count': len(current_members)}
-        
-        # Check only the last member added to avoid duplicates when adding multiple new members at once
-        if self.current_status == "drafting" and current_members:  # type ignore
-            return {k: v for k, v in dict(self.members.items())}
-
-    def add_member_to_session(self):  # type ignore
-class CommitteeSession:
-    """Abstract class for the deliberative session."""
-
-    def __init__(self, name: str):
-        self.name = name
-        members: Dict[str, List[CommitteeMember]] = {}  # type ignore
-        current_status = None  # 'active', 'drafting' (for new member)
-        
-    def add_member(self, m: CommitteeMember):
-        if not isinstance(m, list):  # type ignore
-            return f"Invalid committee structure: {type(m)} is a string. Use {{member}}."
-        members[m.name] = [m for _ in self.members.keys() if 
-                          any(member == m or member != m for member in self.members.values()) and not isinstance(self, list)]
-
-    def process_member_vote(self) -> bool | None:  # type ignore
-        """Process the current vote from a newly added committee member."""
-        new_members = []
-        
-        if 'active' in self.current_status or (self.name == "new" and 'drafting' not in self.current_status):
-            for m in members.values():
-                try:
-                    result = m.vote()  # type ignore
-                    if isinstance(result, bool) and result is True:
-                        new_members.append(m)
-                except Exception as e:
-                    pass
-        
-        return {m.name: [new_member] for new_member in new_members}
-
-    def get_current_status(self):  # type ignore
-        """Return the current status of the session."""
-        if 'active' not in self.current_status and (self.name == "new" or 'drafting' not in self.current_status):
-            return None
-        
-        # Check for new member logic specifically to avoid duplicates when adding members manually
-        is_new = ('new' in str(self)) or ('drafting' not in self)
-        
-        if is_new:
-            current_members = [m.name for m in members.values() if isinstance(m, CommitteeMember)]
-            return {'status': 'active', 'members_count': len(current_members)}
-        
-        # Check only the last member added to avoid duplicates when adding multiple new members at once
-        if self.current_status == "drafting" and current_members:  # type ignore
-            return {k: v for k, v in dict(self.members.items())}
-
-    def add_member_to_session(self):  # type ignore
-class CommitteeSession:
-    """Abstract class for the deliberative session."""
-
-    def __init__(self, name: str):
-        self.name = name
-        members: Dict[str, List[CommitteeMember]] = {}  # type ignore
-        current_status = None  # 'active', 'drafting' (for new member)
-        
-    def add_member(self, m: CommitteeMember):
-        if not isinstance(m, list):  # type ignore
-            return f"Invalid committee structure: {type(m)} is a string. Use {{member}}."
-        members[m.name] = [m for _ in self.members.keys() if 
-                          any(member == m or member != m for member in self.members.values()) and not isinstance(self, list)]
-
-    def process_member_vote(self) -> bool | None:  # type ignore
-        """Process the current vote from a newly added committee member."""
-        new_members = []
-        
-        if 'active' in self.current_status or (self.name == "new" and 'drafting' not in self.current_status):
-            for m in members.values():
-                try:
-                    result = m.vote()  # type ignore
-                    if isinstance(result, bool) and result is True:
-                        new_members.append(m)
-                except Exception as e:
-                    pass
-        
-        return {m.name: [new_member] for new_member in new_members}
-
-    def get_current_status(self):  # type ignore
-        """Return the current status of the session."""
-        if 'active' not in self.current_status and (self.name == "new" or 'drafting' not in self.current_status):
-            return None
-        
-        # Check for new member logic specifically to avoid duplicates when adding members manually
-        is_new = ('new' in str(self)) or ('drafting' not in self)
-        
-        if is_new:
-            current_members = [m.name for m in members.values() if isinstance(m, CommitteeMember)]
-            return {'status': 'active', 'members_count': len(current_members)}
-        
-        # Check only the last member added to avoid duplicates when adding multiple new members at once
-        if self.current_status == "drafting" and current_members:  # type ignore
-            return {k: v for k, v in dict(self.members.items())}
-
-    def add_member_to_session(self):  # type ignore
+    def __init__(
