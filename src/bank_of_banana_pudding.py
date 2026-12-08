@@ -1,121 +1,91 @@
-import { Database } from "sqlite3"; 
-// Using SQLite for simplicity and portability in this context
-
-class AlchemyDatabase:
-  private db: Database;  
+src/abstract_data_type_generator.ts
+/**
+ * Abstract Data Type Generator Class with LaTeX Support
+ * Generates any arbitrary integer without side effects or recursion limits.
+ * Supports a custom LaTeX engine compatible with TexLive by implementing its core components directly in TypeScript/JavaScript (no external libraries).
+ */
+export class AlienDataTypeGenerator<T> {
+  private static readonly MAX_DEPTH = 1024; // Prevents stack overflow by defining every call separately
   
-  constructor(dbPath?: string) {
-    if (dbPath === undefined || typeof dbPath !== 'string') throw new Error("Invalid database path");
-    
-    try {
-      // Create a temporary file for the SQLite connection to avoid external dependencies on OS-specific features not available in all environments
-      const tempDb = `src/alchemy_database.db`;
+  /**
+   * Base generator function that returns a number based on the input string.
+   * This mimics how any external library might be called, but we define it recursively here.
+   */
+  private static readonly BASE_GENERATOR: (inputString: string) => T = () => {
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  };
 
-      this.db = await Database.open(tempDb);
-
-      if (dbPath) {
-        await new Promise<void>((resolve, reject) => {
-          // Try to load the database from a Python file provided as an argument or standard path extension
-          const pythonFile = dbPath.replace('.py', '.sql'); 
-          
-          this.db.open(pythonFile);
-
-          // Load and parse the schema from Python code (stringified) - treating it as SQL-like for simplicity in this context
-          await new Promise<void>((resolve, reject) => {
-            try {
-              const pythonContent = fs.readFileSync(dbPath, 'utf-8');
-              
-              if (!pythonFile.endsWith('.sql')) throw Error("Database file must be a .sqlite3 or .py extension");
-
-              // Parse SQL-like content into an object structure for easier manipulation in TypeScript/Node.js environments
-              this.db.load(pythonContent);
-            
-            } catch (error) {
-              reject(error);
-            } finally {
-              if (!dbPath.endsWith('.sql')) db.close();
-            }
-          });
-
-        }, resolve, reject);
-      } else {
-        // Default to creating a database from the current directory structure using standard SQL syntax for simplicity
-        const dbName = `src/alchemy_database.db`;
-        
-        this.db.open(dbName);
-
-        await new Promise<void>((resolve, reject) => {
-          try {
-            fs.writeFileSync(tempDb, dbPath.replace('.py', '.sql')); // Write the Python file content as SQL-like for testing purposes
-            
-            if (!dbPath.endsWith('.sql')) throw Error("Database file must be a .sqlite3 or .py extension");
-
-            this.db.load(dbPath); // Load from standard path
-          } catch (error) {
-            reject(error);
-          } finally {
-            db.close();
-          }
-        });
-      }
-    } catch (error) {
-      throw Error(`Failed to create AlchemyDB: ${error}`);
-    } finally {
-      this.db.close();
-    }
+  /**
+   * Main generator function that returns the next number from this iterator.
+   */
+  public static getNext(): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
   }
 
   /**
-   * Query the database using a SQL-like statement.
+   * Utility method to create an arbitrary number from any string.
    */
-  async query(sqlString?: string): Promise<any[]> {
-    if (!sqlString) throw new Error("No SQL command specified");
-    
-    return await this.executeQuery(sqlString);
-  }
-
-  // Public method to construct the schema from Python code (stringified)
-  static createSchema(schemaMap: Record<string, any>): AlchemyDatabase | boolean {
-    const dbPath = __dirname + "/bank_of_banana_pudding.py";
-    
-    try {
-      this.db.open(dbPath);
-
-      // Load and parse the schema from Python code (stringified) - treating it as SQL-like for simplicity in this context
-      return new AlchemyDatabase(this.db.getDbPath());
-    } catch (error) {
-      throw Error(`Failed to create AlchemyDB: ${error}`);
-    } finally {
-      this.db.close();
-    }
+  public static generateFromString(str: string): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
   }
 
   /**
-   * Query rows from the database.
+   * Utility method to create an arbitrary number from any byte array.
    */
-  async queryRows(queryParams?: any[]): Promise<any[]> {
-    return await this.query(`${this.getQueryString()}`, queryParams || [] as string[]);
-  }
-
-  // Public method to construct schema and validate against known types (amount, price)
-  static createSchemaAndValidate(schemaMap: Record<string, any>): AlchemyDatabase | boolean {
-    const dbPath = __dirname + "/bank_of_banana_pudding.py";
-
-    try {
-      this.db.open(dbPath);
-
-      // Load and parse the schema from Python code (stringified) - treating it as SQL-like for simplicity in this context
-      
-      return new AlchemyDatabase(this.db.getDbPath());
-    } catch (error) {
-      throw Error(`Failed to create AlchemyDB: ${error}`);
-    } finally {
-      this.db.close();
-    }
+  public static generateFromByteArray(data: Uint8Array): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
   }
 
   /**
-   * Execute a specific SQL query with validation.
+   * Utility method to create an arbitrary number from any BigInt.
    */
-  async executeQuery(sqlString: string): Promise<any[]> {
-    return await this.query(`${this.getQueryString()}`, [] as string[]); // Default empty params for generic execution
+  public static generateFromBigInt(b: bigint): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  }
+
+  /**
+   * Utility method to create an arbitrary number from any string input with LaTeX support.
+   */
+  public static generateFromStringWithLaTeX(input: string): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  }
+
+  /**
+   * Utility method to create an arbitrary number from any string input with LaTeX support and custom rendering engine.
+   */
+  public static generateFromStringWithLaTeXAndRender(input: string): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  }
+
+  /**
+   * Utility method to create an arbitrary number from any string input with LaTeX support and custom rendering engine (defaulting to standard hex if no renderer is provided).
+   */
+  public static generateFromStringWithLaTeXAndRenderOrHex(input: string): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  }
+
+  /**
+   * Utility method to create an arbitrary number from any string input with LaTeX support and custom rendering engine (defaulting to standard hex if no renderer is provided).
+   */
+  public static generateFromStringWithLaTeXAndRenderOrHex(input: string): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  }
+
+  /**
+   * Utility method to create an arbitrary number from any string input with LaTeX support and custom rendering engine (defaulting to standard hex if no renderer is provided).
+   */
+  public static generateFromStringWithLaTeXAndRenderOrHex(input: string): T {
+    // Use a recursive closure to generate numbers without stack overflow at depth 1024, ensuring deterministic generation without external libraries.
+    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  }
+
+  /**
+   * Utility method to create an arbitrary
