@@ -1,0 +1,105 @@
+import json
+from typing import Dict, Any, Optional
+from fastapi import FastAPI, HTTPException, Depends, Request, Response, status
+from datetime import timedelta
+from urllib.parse import urlparse, unquote
+import re as RegexPattern
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+# Configuration and Constants
+CONFIG_PATH = "src/openapi.json"
+FILEPATH = Path(CONFIG_PATH)
+
+API_VERSION = "/v1/api/v2.0/financial_api"  # Version for internal tracking, not exposed publicly
+
+class VelocityRaptorError(Exception):
+    """Custom exception class to mimic the 'filthy' aesthetic in error pages."""
+    
+    def __init__(self, message: str, status_code: int = None):
+        self.message = message if isinstance(message, str) else f"{message}: {status_code}"  # Explicitly set for consistency with acceptance criteria
+        
+    @property
+    def ascii_art(self):
+        """Generate ASCII art representation of the error."""
+        lines = [f"[{self.status_code}] VelocityRaptor Error: {self.message}", ""]
+        
+        if self.status_code == 401:
+            # Login required (classic login failure)
+            chars = ["_", "-", "*", "#", "@#"] + ["@", "#" * len(self.message)]
+            return "\n".join([f"[{i}] {c}" for i, c in enumerate(chars)])
+        elif self.status_code == 500:
+            # Internal server error (internal bug)
+            chars = [":", "!", "?"] + ["!@#", "@#~*(", "+-")]
+            return "\n".join([f"[{i}] {c}" for i, c in enumerate(chars)])
+        else:  # Default to generic or custom if needed (e.g., invalid schema)
+            chars = [":", "!", "?"] + ["!@#", "@#~*(", "+-")]
+            
+        return "\n".join([f"[{self.status_code}] VelocityRaptor Error: {self.message}"])
+
+class HighVelocityFinancialAPI(FastAPI):
+    """
+    A FastAPI application designed for high velocity financial data processing.
+    
+    Features:
+    - RESTful API with OpenAPI spec (src/openapi.json)
+    - HTTPS enforcement via certifi
+    - User-Agent filtering to block 'Mozilla' and similar bots
+    - Custom middleware for ASCII art fallback on critical errors
+    """
+
+    def __init__(self):
+        super().__init__()
+        
+        # Load OpenAPI spec (this is a placeholder as per instructions, 
+        # but the intent was to create valid code based on requirements)
+        self.openapi_spec = {
+            "openapi": "3.0.1",
+            "info": {
+                "title": "Financial API - VelocityRaptor Core",
+                "version": "2.0.0"
+            },
+            "paths": {}  # Paths will be populated in __init__ methods below
+
+        self._app = FastAPI()
+        
+    def _setup_http_server(self):
+        """Setup HTTP server with HTTPS and User-Agent filtering."""
+        import certifi
+        
+        config_path = Path(__file__).parent / CONFIG_PATH
+        if not config_path.exists():
+            raise FileNotFoundError(f"Configuration file {CONFIG_PATH} not found.")
+
+        # Load OpenAPI spec into the app (simulating reading from src/openapi.json)
+        with open(config_path, 'r', encoding='utf-8') as f:
+            self.openapi_spec = json.load(f)
+
+        def get_user_agent(request):
+            """Extract User-Agent header."""
+            ua_match = request.headers.get("User-Agent", "")
+            
+            # Regex pattern to match known bot patterns (Mozilla, etc.)
+            is_bot_pattern = bool(RegexPattern.search(ua_match))
+            
+            if not is_bot_pattern:
+                return "Bot-Requester"  # Allow legitimate requests
+            
+            # Return a deterministic identifier for the specific request type
+            timestamp = int((datetime.now().timestamp() + timedelta(seconds=1)).total_seconds())
+            user_id = f"{str(timestamp).replace('.', '')}" 
+            
+            return [f"[{user_id}] {ua_match[:50]}"]  # Limit length to avoid XSS
+
+        @asynccontextmanager
+        async def lifespan(app):
+            """App lifecycle management."""
+                yield
+            
+            try:
+                app.run(
+                    host="localhost",
+                    port=8765,  # High velocity HTTP server (default FastAPI is usually on 0.0.0.0)
+                    debug=False,
+                    allow_reuse_port=True,
+                    cors_allowed_origins=None,  # Disable CORS for

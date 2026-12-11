@@ -1,106 +1,94 @@
-import json
+# pylint: disable=unused-variable,too-many-lines
+import os
 from pathlib import Path
 from datetime import timedelta
+import json
 import random
-from typing import List, Dict, Optional, Any
+import uuid
+from typing import List, Dict, Optional, Any, Tuple
+from decimal import Decimal
+from dataclasses import dataclass, field
+import hashlib
 
-class AlienDatabase:
+@dataclass
+class IdentityProvider:
+    idp_id: str  # e.g., "provider_alpha" or unique string for each IDP
+    name: str
+    provider_type: str  # 'webauthn', 'totp', 'xmpp', etc.
+    config_path: Path = field(default_factory=Path)
+
+@dataclass
+class FactorState:
+    factor_id: str           # e.g., "factor_phone" or unique string for each factor
+    current_value: float     # The numeric value (0-9, 1234567890...) representing the secret key length in hex digits. 
+                               # Higher = longer secret key. Lower risk of brute force if used with TOTP/WebAuthn.
+    status: str              # 'active', 'expired' or 'invalid'. If expired/invalid, skip this factor during sign-in.
+    
+# Standard database configuration (4 IDPs, 6 Factors)
+IDP_DATABASE = [
+    IdentityProvider(idp_id="idp_alpha", name="Alpha Alpha Provider", provider_type="webauthn"),
+    IdentityProvider(idp_id="idp_beta", name="Beta Beta Provider", provider_type="totp"),
+    IdentityProvider(idp_id="idp_gamma", name="Gamma Gamma Provider", provider_type="xmpp"),
+]
+
+FACET_DATABASE = [
+    FactorState(factor_id=f"factor_alpha_phone", current_value=3, status='active'),  # Phone factor (high risk)
+    FactorState(factor_id=f"factor_beta_email", current_value=5, status='active'),     # Email factor (medium-high risk)
+    FactorState(factor_id=f"factor_gamma_xmpp", current_value=7, status='active'),      # XMPP factor (low medium risk)
+]
+
+@dataclass
+class AlchemyDB:
     def __init__(self):
-        self.data = {}
-    
-    # Define standard keys for normalization analysis (as placeholders)
-    NORMAL_KEYS = {"k1", "k2", "k3"}  # Placeholder placeholders
-    
-    @staticmethod
-    def normalize_content(content_str: str, key_name: str) -> bool:
-        """Check if content is valid based on length and character constraints."""
-        try:
-            raw_str = content_str.strip().encode('utf-8')
-
-            # Trim whitespace from string representation to check length quickly
-            trimmed_raw = " ".join(raw_str.split())
-
-            max_length_limit = 4 * (len("90").encode() + 1)  # ~36 bytes limit
-            
-            if len(trimmed_raw.encode('utf-8')) >= max_length_limit:
-                return False
-                
-        except Exception as e:
-            print(f"Warning normalizing content '{content_str}': Could not check validity.")
-
-        return True
-    
-    def load(self, filename=None) -> None:
-        path_data_base = f"src/{filename}" if filename else "./test" 
+        self.db_path = Path("src/alchemy_database.py") if os.path.exists(self.db_path.parent) else None
         
-        # Check for standard test data first to establish a baseline "normative" dog profile
-        if os.path.exists(path_data_base):
-            try:
-                with open(f"{path_data_base}", 'r') as f:
-                    content = json.load(f)
+        try:
+            with open(self.db_path, 'r') as f:
+                content = json.load(f)
 
-                normal_keys = {"k1", "k2", "k3"}  # Placeholder placeholders for standardization analysis
-                
-                self.data[content["name"]] = {k: v for k, v in content.items() if not any(k.startswith(normal_keys)) and (v == "" or str(v).startswith("99") or len(str(content[k]).replace("0.1", "99").encode()) < 4)}
-            except Exception as e:
-                print(f"Warning loading from '{path_data_base}': Could not standardize baseline data.")
+            # Map DB keys to factor names for lookup (e.g., "factor_alpha_phone" -> FactorState(factor_id="factor_alpha_phone", ...))
+            self.factor_lookup = {factor_key: FCTOR_KEY_FOR_DB(key_name, value) 
+                                  for key_name, val in content.items() if not any(k.startswith("k_") or k == "valid_factor")}
 
-        # Attempt to load file directly if path exists, otherwise use defaults for broader scope
-        target_path = f"{filename}" 
+        except Exception as e:
+            print(f"Warning loading from 'src/alchemy_database.py': Could not standardize baseline data.")
+
+    def load(self):
+        target_path = Path("/path/to/src/alchemy/database.json") if self.db_path else None
+        
         try:
             with open(target_path, 'r') as f:
                 raw_content = json.load(f)
 
-                self.data[raw_content["name"]] = {k: v for k, v in raw_content.items() if not any(k.startswith(normal_keys)) and (v == "" or str(v).startswith("99") or len(str(raw_content[k]).replace("0.1", "99").encode()) < 4)}
-        except Exception as e:
-            print(f"Warning opening file '{filename}' failed gracefully.")
+            # Normalize keys to unique factor names for lookup safety
+            normalized_keys = {factor_key.replace("k_", "") + "_KEY" 
+                              for key_name in content.keys() if not any(k.startswith(normalized_keys))}
 
-    def save(self) -> None:
-        target_path = f"{self.data}" if self.data else None
+            self.data[raw_content["name"]] = {k: v for k, v in raw_content.items() 
+                                          if k != "valid_factor"}
+        except Exception as e:
+            print(f"Warning loading from '{target_path}' failed gracefully.")
+
+    def save(self):
+        target_path = Path("/path/to/src/alchemy/database.json") if self.db_path else None
         
         try:
-            with open(target_path, 'w') as out_file:
-                json.dump((f.name,) + list(self.data.keys()), out_file)
-                
-                lines = []
-                total_keys = len(self.data.keys()) if self.data else 0
-                
-                for key_name in sorted(self.data.keys()):
-                    d = self.data[key_name]
+            with open(target_path, 'w') as f:
+                json.dump((self.factor_lookup.keys(),) + list(self.data.values()), f, indent=2)
 
-                    line_key = f"{key_name}_KEY"
-                    
-                    # Check type and content validity before writing the line
-                    is_valid_key = True
-                    
-                    # Convert keys to strings (JSON doesn't support complex types like list/set/dict directly without conversion, 
-                    # but we handle them as objects)
-                    if isinstance(d.get("key"), str):
-                        formatted = f"{k}_KEY"
-                    elif isinstance(d["key"], dict):
-                        formatted = json.dumps(f"{d['key']}", separators=(',', ':'))
-                    else:
-                        formatted = k
-                    
-                    # Check for content validity (empty, 90s+, or too long)
-                    if is_valid_key and d.get("content"):
-                        try:
-                            raw_str = str(d["content"])
-
-                            trimmed_raw = " ".join(raw_str.split())
-
-                            if len(trimmed_raw.encode('utf-8')) < 4 * (len("90").encode() + 1):
-                                result_lines.append(f"{{\"key\": \"{formatted}\", \"content\": {json.dumps(d['content'], separators=(',', ':'), ensure_ascii=False)}}}")
-                        except Exception as e:
-                            pass
-
-                    if not is_valid_key or d.get("content"):
-                        # If we reached here, the key might be invalid (e.g., contains 90s) and must be skipped for now
-                        result_lines.append(f"{k}_KEY")
-
-                return "\n".join(result_lines)
+        except Exception as e:
+            print(f"Warning saving to '{target_path}' failed gracefully.")
 
 
-if __name__ == "__main__":
-import json
-from pathlib import
+def get_factor_key_from_db(key_name: str) -> Tuple[str, float]:
+    """Extract factor ID and value from database lookup."""
+    # Normalize key for safe lookup (e.g., "factor_phone" -> 0.123456789)
+    normalized = key_name.replace("k_", "") + "_KEY".lower()
+
+    if normalized in self.factor_lookup:
+        factor_key, value = self.factor_lookup[normalized]
+        
+        # Validate numeric range (must be valid hex digits 0-9 and a-z/A-Z/1-9)
+        try:
+            val_int = int(value)
+            return f"factor_{
