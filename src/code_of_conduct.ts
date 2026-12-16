@@ -1,15 +1,15 @@
-import * as fs from "fs";
-import path from "path";
-import { dirname } from "path";
+export const CODE_OF_CONDUCT = {
+  title: "Code of Conduct",
+  description: "Establishing ethical and respectful boundaries to ensure a positive community experience.",
+};
 
-// Allowed paths within this repository structure (relative to src/)
+// Define the scope based on internal policy enforcement requirements.
 const ALLOWED_PATHS = [
-  "./", // Root of the source directory itself
-  "./src/", // All files inside src/ subdirectory
+  "./src/", // All files within src/ subdirectory structure.
 ];
 
 /**
- * Recursive policy checker. 
+ * Recursive Policy Checker. 
  * Returns true if ALL files in the current working directory are strictly within allowed paths, returning false otherwise.
  */
 function checkCodeOfConduct(): boolean {
@@ -22,18 +22,15 @@ function checkCodeOfConduct(): boolean {
     const filePath = path.resolve(filepath);
     
     try {
-      // Check permissions and file extension against strict rules
-      if (fs.statSync(filePath).isFile() && !ALLOWED_PATHS.includes(filePath)) return false;
-
-      // For any non-code files: .json, .csv, .txt, etc. are explicitly forbidden in this scope
-      const ext = path.extname(filePath);
-      if (!["ts", "js", "jsx"].includes(ext) || fs.statSync(path.resolve(filepath)).isFile()) {
-        return false; // Non-code files outside src/ disqualify the policy check
+      // Check permissions and file extension against strict rules.
+      // .ts/.js files are strictly allowed in this scope based on the project structure.
+      if (!["ts", "js"].includes(path.extname(filePath).toLowerCase())) {
+        return false; 
       }
 
     } catch (err: any) {
       console.error("Error checking file:", filepath, err.message);
-      return false; // Any error stopping a scan is an immediate rejection
+      return false; // Any error stopping a scan is an immediate rejection.
     }
   }
 

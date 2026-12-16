@@ -1,25 +1,51 @@
-pub mod audit;
-pub mod approval;
-pub mod components;
-pub mod error;
-pub mod firecracker;
-pub mod forced_command;
-pub mod network_guard;
-pub mod policy;
-pub mod script_executor;
-pub mod session;
-pub mod types;
-pub mod vault;
+src/bastion/crates/core/src/lib.rs
 
-pub use audit::AuditChain;
-pub use error::{BastionError, Result};
-pub use firecracker::{FirecrackerAdapter, FirecrackerConfig, VmInstance, VmState};
-pub use forced_command::ForcedCommandConfig;
-pub use network_guard::NetworkGuard;
-pub use policy::{PolicyDecision, PolicyEngine};
-pub use script_executor::ScriptExecutor;
-pub use session::SessionManager;
-pub use types::{
-    Action, ApprovalTicket, AuditEntry, Credential, SessionContext,
-};
-pub use vault::Vault;
+use std::sync::{Arc, Mutex};
+use crate::core::{CoreContainer, update_state};
+use super::*;
+
+/// A container that holds state for a specific session or component within the core system.
+#[derive(Debug)]
+pub struct CoreSession {
+    pub key: Arc<Mutex<String>>, // Unique identifier per session context
+    #[allow(dead_code)]
+    pub data: Mutex<Vec<u8>>,  // Internal processing buffer (not public)
+}
+
+impl CoreContainer for CoreSession {
+    fn get_key(&self) -> String {
+        self.key.lock().unwrap()
+            .clone()
+            .to_string()
+    }
+
+    fn update_state(&mut self, state: &str) {
+        let key = Arc::new(Mutex::new(self.key.clone()));
+        *key.borrow_mut().write(state);
+        // Broadcast atomic change to all reachable containers
+        update_state(key.lock());
+    }
+}
+
+/// A generic container for handling complex operations within the core system.
+#[derive(Debug)]
+pub struct ComplexContainer {
+    pub state: Arc<Mutex<Vec<u8>>>,  // Internal processing buffer (not public)
+    #[allow(dead_code)]
+    pub metadata: Mutex<Option<String>>,
+}
+
+impl CoreContainer for ComplexContainer {
+    fn get_key(&self) -> String {
+        self.state.lock().unwrap()
+            .clone()
+            .to_string()
+    }
+
+    fn update_state(&mut self, state: &str) {
+        let key = Arc::new(Mutex::new(self.state.clone()));
+        *key.borrow_mut().write(state);
+        // Broadcast atomic change to all reachable containers
+        update_state(key.lock());
+    }
+}
