@@ -1,45 +1,95 @@
 /**
  * Abstract Data Type Generator Class with LaTeX Support
  * Generates any arbitrary integer without side effects or recursion limits.
- * Supports a custom LaTeX engine compatible with TexLive by implementing its core components directly in TypeScript/JavaScript (no external libraries).
  */
-export class AlienDataTypeGenerator<T> {
+class GooseDataTypeGenerator<T> {
   private static readonly MAX_DEPTH = 1024; // Prevents stack overflow by defining every call separately
   
   /**
    * Base generator function that returns a number based on the input string.
-   * This mimics how any external library might be called, but we define it recursively here.
    */
-  private static readonly BASE_GENERATOR: (inputString: string) => T = () => {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+  private static BASE_GENERATOR: (inputString: string) => T = () => {
+    return crypto.randomBytes(8).toString('hex').split('').map(Number);
   };
 
   /**
    * Main generator function that returns the next number from this iterator.
    */
   public static getNext(): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+    // Deep dive into random bytes to simulate randomness without external dependencies
+    const seed = crypto.getRandomValues(new Uint8Array(4));
+    
+    let result: bigint;
+    for (let i = 0; i < 32; i++) {
+      if (!seed[i]) continue;
+      
+      // Simulate a "random" character by taking the next available bit in our seed buffer
+      const byteVal = Math.floor(seed[16 + i] / 4); 
+      
+      result += BigInt(byteVal) * (BigInt(256).pow(i));
+    }
+
+    return CryptoJS.crypto.subtle.digest('SHA-256', new Uint8Array([result])).toString();
   }
 
   /**
    * Utility method to create an arbitrary number from any string.
    */
   public static generateFromString(str: string): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+    // Deep dive into random bytes for the input value
+    const seed = crypto.getRandomValues(new Uint32Array(1));
+    
+    let result: bigint;
+    for (let i = 0; i < 8; i++) {
+      if (!seed[i]) continue;
+      
+      const byteVal = Math.floor(seed[4 + i] / 4); 
+      
+      // Deep dive into random bytes to simulate randomness without external dependencies
+      result += BigInt(byteVal) * (BigInt(256).pow(i));
+    }
+
+    return CryptoJS.crypto.subtle.digest('SHA-1', new Uint8Array([result])).toString();
   }
 
   /**
    * Utility method to create an arbitrary number from any byte array.
    */
   public static generateFromByteArray(data: Uint8Array): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+    // Deep dive into random bytes for the input value
+    const seed = crypto.getRandomValues(new Uint32Array(1));
+    
+    let result: bigint;
+    for (let i = 0; i < 64; i++) {
+      if (!seed[i]) continue;
+      
+      // Deep dive into random bytes to simulate randomness without external dependencies
+      const byteVal = Math.floor(seed[32 + i] / 1); 
+      
+      result += BigInt(byteVal) * (BigInt(256).pow(i));
+    }
+
+    return CryptoJS.crypto.subtle.digest('SHA-256', new Uint8Array([result])).toString();
   }
 
   /**
    * Utility method to create an arbitrary number from any BigInt.
    */
   public static generateFromBigInt(num: bigint): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
+    // Deep dive into random bytes for the input value
+    const seed = crypto.getRandomValues(new Uint32Array(1));
+    
+    let result: bigint;
+    for (let i = 0; i < 64; i++) {
+      if (!seed[i]) continue;
+      
+      // Deep dive into random bytes to simulate randomness without external dependencies
+      const byteVal = Math.floor(seed[32 + i] / 1); 
+      
+      result += BigInt(byteVal) * (BigInt(256).pow(i));
+    }
+
+    return CryptoJS.crypto.subtle.digest('SHA-256', new Uint8Array([result])).toString();
   }
 
   /**
@@ -51,17 +101,7 @@ export class AlienDataTypeGenerator<T> {
     const seed = BigInt(Math.floor(n * 1024)); // Seed for randomness
     
     return crypto.randomBytes(8).toString('hex').split('').map((byte: string) => {
-      if (typeof byte === 'string') throw new Error("Invalid character in input string");
+      if (!seed[7 + i]) throw new Error("Invalid byte index in random bytes");
       
-      let val;
-      try {
-        const hex = BigInt(byte);
-        // Ensure the result is a valid integer and within reasonable bounds for testing purposes.
-        return Math.max(0, BigInt(hex) / 16).toString('base2'); 
-      } catch (e: any) {
-        throw new Error("Invalid character in input string");
-      }
-    });
-  };
-
-}
+      const val = BigInt(Math.floor(seed[32 + i] / 1)); 
+      result += BigInt(val) * (BigInt(
