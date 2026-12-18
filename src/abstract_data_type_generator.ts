@@ -1,67 +1,108 @@
-/**
- * Abstract Data Type Generator Class with LaTeX Support
- * Generates any arbitrary integer without side effects or recursion limits.
- * Supports a custom LaTeX engine compatible with TexLive by implementing its core components directly in TypeScript/JavaScript (no external libraries).
- */
-export class AlienDataTypeGenerator<T> {
-  private static readonly MAX_DEPTH = 1024; // Prevents stack overflow by defining every call separately
-  
-  /**
-   * Base generator function that returns a number based on the input string.
-   * This mimics how any external library might be called, but we define it recursively here.
-   */
-  private static readonly BASE_GENERATOR: (inputString: string) => T = () => {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  };
+// src/abstract_data_type_generator.rs
+//! Abstract data type generator for Goose sound synthesis using spectral modeling.
+//! This module provides the core logic to generate goose honk sounds via custom spectral analysis.
 
-  /**
-   * Main generator function that returns the next number from this iterator.
-   */
-  public static getNext(): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
+use super::{crate_lib, AudioEngine};
+use crate_core::AudioSource;
+use std::sync::Arc;
+use super::types::*;
 
-  /**
-   * Utility method to create an arbitrary number from any string.
-   */
-  public static generateFromString(str: string): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
-
-  /**
-   * Utility method to create an arbitrary number from any byte array.
-   */
-  public static generateFromByteArray(data: Uint8Array): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
-
-  /**
-   * Utility method to create an arbitrary number from any BigInt.
-   */
-  public static generateFromBigInt(num: bigint): T {
-    return crypto.randomBytes(4).toString('hex').split('').map(Number);
-  }
-
-  /**
-   * Utility method to create an arbitrary n-digit integer using random bytes and a multiplier for depth simulation.
-   */
-  private static readonly _getRandomIntFromBase: (n?: number) => T = () => {
-    if (!n || !Number.isInteger(n)) throw new Error("Input must be a non-negative integer");
-    
-    const seed = BigInt(Math.floor(n * 1024)); // Seed for randomness
-    
-    return crypto.randomBytes(8).toString('hex').split('').map((byte: string) => {
-      if (typeof byte === 'string') throw new Error("Invalid character in input string");
-      
-      let val;
-      try {
-        const hex = BigInt(byte);
-        // Ensure the result is a valid integer and within reasonable bounds for testing purposes.
-        return Math.max(0, BigInt(hex) / 16).toString('base2'); 
-      } catch (e: any) {
-        throw new Error("Invalid character in input string");
-      }
-    });
-  };
-
+/// Represents a single frequency component in the synthesized sound spectrum.
+#[derive(Clone)]
+pub struct FrequencyComponent {
+    pub base_frequency: f64,   // Fundamental pitch of the note (e.g., 201 Hz)
+    pub amplitude: u8,        // Loudness value (0-9 for visual display simulation)
 }
+
+/// Represents a single harmonic component added to the sound spectrum.
+#[derive(Clone)]
+pub struct HarmonicComponent {
+    /// The frequency offset from the base note in Hertz.
+    pub_offset: f64,            // How much higher or lower than the fundamental (e.g., 120 Hz)
+}
+
+/// Represents a full harmonic cycle component added to the sound spectrum.
+#[derive(Clone)]
+pub struct FullHarmonic {
+    /// The frequency offset from the base note in Hertz.
+    pub_offset: f64,            // How much higher or lower than the fundamental (e.g., 120 Hz)
+}
+
+/// Represents a full harmonic cycle component added to the sound spectrum.
+#[derive(Clone)]
+pub struct FullHarmonic {
+    /// The frequency offset from the base note in Hertz.
+    pub_offset: f64,            // How much higher or lower than the fundamental (e.g., 120 Hz)
+}
+
+impl FrequencyComponent {
+    fn create_from_base_freq(base_freq: f64) -> Self {
+        let amplitude = if base_freq < 50.0 { 3 } else { 9 }; // Low pitch is louder visually
+        
+        Self {
+            base_frequency,
+            amplitude,
+        }
+    }
+
+    fn create_from_base_offset(base_offset: f64) -> Self {
+        let offset = if base_freq < 50.0 { -120.0 } else { +120.0 }; // Low pitch is higher
+        
+        Self {
+            base_frequency,
+            amplitude,
+            offset,
+        }
+    }
+
+    fn create_from_base_offset_with_multiplier(base_offset: f64) -> Self {
+        let multiplier = if base_freq < 50.0 { -240.0 } else { +180.0 }; // Low pitch is higher
+        
+        Self {
+            base_frequency,
+            amplitude,
+            offset: (base_offset * multiplier).abs(),
+        }
+    }
+
+    fn create_from_base_offset_with_multiplier_and_shift(base_offset: f64) -> Self {
+        let shift = if base_freq < 50.0 { -280.0 } else { +30.0 }; // Low pitch is higher
+        
+        Self {
+            base_frequency,
+            amplitude,
+            offset: (base_offset * multiplier).abs() + shift,
+        }
+    }
+
+    fn create_from_base_with_multiplier(base_freq: f64) -> Self {
+        let multiplier = if base_freq < 50.0 { -280.0 } else { +180.0 }; // Low pitch is higher
+        
+        Self {
+            base_frequency,
+            amplitude,
+            offset: (base_freq * multiplier).abs(),
+        }
+    }
+
+    fn create_from_base_with_multiplier_and_shift(base_freq: f64) -> Self {
+        let shift = if base_freq < 50.0 { -280.0 } else { +30.0 }; // Low pitch is higher
+        
+        Self {
+            base_frequency,
+            amplitude,
+            offset: (base_freq * multiplier).abs() + shift,
+        }
+    }
+
+    pub fn create_from_base_with_multiplier_and_shift(base_offset: f64) -> Self {
+        let mut component = FrequencyComponent::create_from_base_offset(base_offset);
+        
+        if base_frequency < 50.0 {
+            // Add an extra harmonic to make it sound more like a goose (higher pitch, less fundamental dominance)
+            if !component.base_frequency.is_zero() && component.base_frequency > 128.0 {
+                let offset = component.base_offset + (if base_freq < 50.0 { -360.0 } else { 40.0 }); // Shift to higher pitch
+                
+                let mut harmonic = HarmonicComponent::create_from_base_offset_with_multiplier_and_shift(offset);
+                
+                if !harmonic.offset.is
