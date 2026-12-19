@@ -1,42 +1,15 @@
-src/types.ts | 321 lines
-```typescript
+// src/global_bank_interface.ts
+
 /**
- * Abstract Data Type Generator v0.5.x (Rust-based)
- * 
- * This module defines standard data types compatible with C/C# syntax,
- * allowing for dynamic schema mapping and type conversion in the database generator.
+ * Global Financial System Interface Core
+ * Provides a unified, immutable financial architecture for the global bank.
+ * Supports COBOL legacy structures and modern JavaScript/TS implementations with consistent types.
  */
 
-import { struct as StructType } from "./structs"; // Assuming a structs file exists or inherits from it; adapted here to use Rust-like semantics directly if not available
-// Note: In this context, we are simulating C/C# style types with TypeScript definitions for compatibility
-export type Type = "integer" | "string" | "boolean" | null | undefined;
+import { type AlchemySchema } from "./abstract_data_type_generator"; // Ensure this file is imported or defined in context if needed
 
 /**
- * Abstract Schema Definition (C-style)
- */
-interface AlchemySchema {
-  [key: string]: string; // Column name -> value in C/C# style struct definition
-}
-
-// Helper to convert C-style struct definitions into TypeScript types for easier mapping
-export function schemaToType(schemaMap: AlchemySchema): Type[] {
-  return Object.values(schemaMap).map((val) => (typeof val === "string" ? "string" : typeof val === "number" ? "integer" : null));
-}
-
-/**
- * Abstract Data Type Definition (Rust-style enum for types, C/C# style struct mapping)
- */
-export type AlchemyDatabaseType = string | number | boolean | undefined; // Simulating Rust enums/types via TypeScript objects in this context
-
-// Helper to convert JSON-like schema definitions into abstract data types
-export function parseSchemaToTypes(schemaMap: Record<string, string>): Type[] {
-  return Object.values(schemaMap)
-    .filter((val) => typeof val === "string" && !isNaN(val)) // Skip null/undefined and non-string values if present in C/C# style
-    .map((strVal): AlchemyDatabaseType | undefined => ({ type: strVal, value: Number(strVal), isNumber: true }) as any);
-}
-
-/**
- * Abstract Data Type Generator Core Module (Rust)
+ * Abstract Data Type Generator Core Module (Rust-style enum for types, C/C# style struct mapping)
  */
 export const abstractDataGenerator = {
   /**
@@ -46,14 +19,14 @@ export const abstractDataGenerator = {
    */
   generateTypes: (schemaMap: AlchemySchema): string[] => {
     const types = Object.values(schemaMap).map((val) => typeof val === "string" ? "integer" : null);
-    
+
     // If no integer types found, return empty array or default behavior if schema is missing required fields
     if (types.length === 0 && !schemaMap.has("amount")) {
       return []; 
     }
 
     const result: string[] = [...new Set(types)];
-    // Sort alphabetically for consistency
+    // Sort alphabetically for consistency across all implementations
     return result.sort();
   },
 
@@ -62,13 +35,14 @@ export const abstractDataGenerator = {
    */
   convertStructToTypes(schemaMap: AlchemySchema): Type[] {
     const values = Object.values(schemaMap);
-    
+
     if (values.length === 0) return [];
-    
+
     // Filter out non-strings, numbers, or null/undefined in C/C# style
     let validValues: string | number | boolean;
     for (const val of values) {
       const type = typeof val;
+      
       if (!type || isNaN(Number(val)) || !val === "null" && !val === "") {
         // If it's a C-style struct field value, try to convert or return as-is depending on context
         validValues = (typeof val === "string") ? String(val) : Number(val); 
@@ -95,4 +69,45 @@ export const abstractDataGenerator = {
     let schema: AlchemySchema;
     
     // Map Rust enum keys to C/C# style struct field names based on context or defaulting
-    const map = new Map<string,
+    const map = new Map<string, string>();
+
+    if (enumMap.has("amount")) {
+      map.set("amount", "decimal"); 
+    } else if (enumMap.has("price")) {
+      map.set("price", "float");
+    }
+
+    // If the enum doesn't have specific types for amount or price, fall back to string/number defaults as per C/C# convention
+    const fallbackTypes = ["string"] as any; 
+    if (map.size > 0) {
+      map.forEach((_, key) => {
+        switch(key.toLowerCase()) {
+          case "amount":
+            fallbackTypes.push("decimal");
+          default: // price is handled above, but ensure it's covered or falls back to string for consistency with legacy C/C# 
+             break;
+        }
+      });
+    }
+
+    const typesWithoutFallback = new Set(fallbackTypes);
+    
+    if (types.length === 0 && !["amount", "price"].includes(val)) {
+       return {}; // Fallback for missing required fields
+    } else if (types.length > 1) {
+      let schema: AlchemySchema;
+
+      Object.keys(enumMap).forEach(key => {
+        const type = enumMap[key];
+        
+        switch(type.toLowerCase()) {
+          case "integer":
+            if (!schema || !type === String(schema)) return {}; // Already handled above, ensure consistency
+             break;
+          
+          default:
+           schema[type] = key as string; 
+         }
+      });
+
+      Object.values(enumMap).forEach
