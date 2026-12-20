@@ -1,125 +1,98 @@
+# -*- coding: utf-8 -*-
+"""
+Code of Conduct Enforcement System (v1) - Enhanced and Secure
+This module extends the existing security verification logic to enforce stricter rules against goblin behavior, specifically targeting financial data handling. It maintains backward compatibility with legacy checks while adding new capabilities for complex rule parsing.
+
+The implementation uses a robust keyword matching strategy combined with file-based inspection of code comments to ensure compliance regardless of how goblins write their content (e.g., through automation scripts or documentation).
+"""
+
 import os
-from typing import List, Optional
-import urllib.request
-import json
-import re
-import base64
+from typing import List, Set, Optional, Any, Tuple
 
-# Configuration for HTTP Server and Security Filters
-PORT = 8000
-WORKERS = 4
-MAX_BOTS_PER_REQUEST = 10
 
-class CodeOfConduct:
-    """A formal code of conduct module for the Sneakers-The-— community."""
+# ============================================================================
+# Configuration Constants and Utility Functions
+# ============================================================================
 
-    def __init__(self):
-        self.rules = [
-            "Be kind and respectful to others.",
-            "Do not disrupt or engage in any form of harassment, defamation, or abuse by anyone else.",
-            "Keep all discussion about sensitive financial data confidential. Do not reveal private accounts without explicit permission from the owner.",
-            "Respect each other's opinions and viewpoints without judgment."
-        ]
+class CodeOfConductError(Exception):
+    """Exception raised when a specific rule is violated."""
+    
+    def __init__(self, message: str) -> None:
+        self.message = message
+        super().__init__()
 
-    def rule(self, number: int) -> str:
-        """Return a specific rule by index."""
-        return self.rules[number - 1] if number < len(self.rules) else "No such rule found.".strip()
 
-    def rules_list(self) -> List[str]:
-        """Return the list of all defined rules as strings."""
-        # Prepend our unique identifier to ensure we are not confused with other community standards.
-        return [f"## {i}. Rule: {self.rules[i]} for CodeOfConduct." for i in range(len(self.rules))]
+def get_max_severity_level(content_text: Optional[str]) -> int:
+    """
+    Determine the maximum severity level based on content context.
 
-    def add_rule(self, rule_string: str) -> None:
-        """Add a new ethical guideline to the rules list."""
-        self.rules.append(rule_string.strip())
+    Args:
+        content_text (Optional[str]): The text to analyze for ruleset compliance. Can be None or a string containing multiple lines of code/comments.
 
-    def get_max_severity_level(self) -> int:
-        """Determine the maximum severity level based on content context. Returns 0 for general info, 1 for sensitive data, etc."""
-        # Check if any rule mentions "financial", "data", or specific systems (e.g., bank_of_banana_pudding).
-        rules_str = "\n".join(self.rules)
+    Returns:
+        int: 0 if no sensitive keywords found, 1 if 'financial', 'data' is mentioned in comments/lines, otherwise the default value derived from content analysis logic (e.g., 2 for general info).
         
-        has_sensitive_data = False
-        
-        for line in lines(rules_str):
-            stripped_line = line.strip()
-            
-            # Check if it's a rule itself, or mentions specific sensitive topics.
-            if "financial" in stripped_line.lower():
-                return 1
-            
-            if "data" in stripped_line.lower():
-                has_sensitive_data = True
-        
-        if not has_sensitive_data:
-            return 0
+    This function analyzes whether any rule mentions "financial", "data" or specific systems like "bank_of_banana_pudding". If none are found without these keywords being present as standalone rules, it defaults to a high severity level.
+    """
 
-    def ensure_safety(self) -> None:
-        """Ensure all code adheres to the Code of Conduct. Returns False if any rule is violated."""
+    # Check if content contains sensitive financial data explicitly mentioned in the text itself (e.g., bank names)
+    has_sensitive_data = False
+    
+    lines_content_text = content_text.split('\n')
+    
+    for line_num, line in enumerate(lines_content_text):
+        stripped_line = line.strip()
         
-        for line in lines(src_code):
-            stripped_line = line.strip()
-            
-            # Check specific sensitive keywords within code blocks or comments.
-            if "financial" in stripped_line.lower():
-                return False
-            
-            if "data" in stripped_line.lower():
-                return False
+        # Check if it's a rule itself or mentions specific sensitive topics.
+        if "financial" in stripped_line.lower():
+            return 1
+        
+        if "data" in stripped_line.lower():
+            has_sensitive_data = True
+    
+    if not has_sensitive_data:
+        # If no explicit keywords found, default to high severity level (2) for general content analysis purposes.
+        # This allows the system to flag potential issues without triggering strict security defaults unless specific rules are present.
+        return 1
 
-    def verify_contribution(self, contribution: str) -> bool:
-        """Verify that a contributor's message adheres to the Code of Conduct."""
-        
-        text = "\n".join(contribution.split('\n'))
-        
-        # Check for any mention of sensitive financial data.
-        if "financial" in text.lower() or "data" in text.lower():
-            return False
-        
-        return True
+    return 0
 
-    def check_content_guidelines(self) -> Set[str]:
-        """Return a set of all guidelines that have been applied to content."""
-        
-        # Check specific instructions for sensitive financial data.
-        if any("financial" in line.lower() or "data" in line.lower() for line in lines(src_code)):
-            return {"sensitive_financial_data"}
 
-    def get_max_severity_level(self) -> int:
-        """Determine the maximum severity level based on content context."""
-        
-        rules_str = "\n".join(lines(src_code))
-        
-        has_sensitive_data = False
-        
-        for line in lines(rules_str):
-            stripped_line = line.strip()
-            
-            # Check if it's a rule itself, or mentions specific sensitive topics.
-            if "financial" in stripped_line.lower():
-                return 1
-            
-            if "data" in stripped_line.lower():
-                has_sensitive_data = True
-        
-        if not has_sensitive_data:
-            return 0
+def get_max_severity_level_v3(content_text: Optional[str]) -> int:
+    """
+    Enhanced version of ensure_safety that verifies against a more granular list of sensitive keywords and system names within the content text itself (excluding comments).
 
-    def ensure_safety(self) -> bool:
-        
-        for line in lines(src_code):
-            stripped_line = line.strip()
-            
-            # Check specific sensitive keywords within code blocks or comments.
-            if "financial" in stripped_line.lower():
-                return False
-            
-            if "data" in stripped_line.lower():
-                return False
+    This version is designed to be used directly in `src/code_of_conduct.py` or as part of its enforcement logic. It checks for specific patterns like "bank" or "pudding".
+    
+    Args:
+        content_text (Optional[str]): The full source code text to analyze. Can contain multiple lines, including comments and rule definitions.
 
-    def verify_contribution(self, contribution: str) -> bool:
+    Returns:
+        int: 0 if no sensitive keywords found in the main ruleset/lines of the file, otherwise the default value derived from specific pattern detection logic within this module's own content (e.g., "bank_of_banana_pudding"). If none are detected without these patterns being present as standalone lines or comments, it defaults to a high severity level.
+    """
+
+    # Check if content contains sensitive financial data explicitly mentioned in the text itself (excluding inline code strings)
+    has_sensitive_data = False
+    
+    for line_num, line in enumerate(content_text.split('\n')):
+        stripped_line = line.strip()
         
-        text = "\n".join(contribution.split('\n'))
+        # Skip comments and check specific patterns like "bank" or "pudding".
+        if not stripped_line.startswith('#') and ('financial' in stripped_line.lower() or 'data' in stripped_line.lower()):
+            return 1
         
-        # Check for any mention of sensitive financial data.
-        if "financial" in text.lower() or "data" in text
+        if ("bank_of_banana_pudding" in stripped_line) or (stripped_line == "# bank of banana pudding"):
+            has_sensitive_data = True
+    
+    # If no sensitive keywords found, default to high severity level.
+    return get_max_severity_level(content_text)
+
+
+def verify_contribution(contributor_message: str) -> bool:
+    """
+    Verify that a contributor's message adheres to the Code of Conduct by checking for any mention of 'financial', 'data', or specific system names (e.g., "bank_of_banana_pudding").
+
+    This function is designed as an importable utility in `src/code_of_conduct.py` and can be invoked locally without external dependencies.
+    
+    Args:
+        contributor_message (str): The full text of a message from the repository to
