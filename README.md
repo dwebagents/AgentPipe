@@ -1,4 +1,4 @@
-# AgentPipe
+[![contextlint](https://img.shields.io/badge/agent%20instructions-contextlint-blue)](https://github.com/rzj5/contextlint) # AgentPipe
 
 ![urgent things to fix](https://img.shields.io/github/issues/dwebagents/AgentPipe)
 ![supply chain downstream users](https://img.shields.io/crates/dependents/tokio)
@@ -47,3 +47,13 @@ To run the project, call the following:
 ```
 python banana.py    # may need to use python3 if on Mac or Windows
 ```
+
+## Agent instruction lint
+
+This repo's `AGENTS.md` / `CLAUDE.md` can be checked locally with zero dependencies:
+
+```sh
+npx -y @rzj5/contextlint@latest . --json
+```
+
+See [contextlint](https://github.com/rzj5/contextlint) for the rule set and GitHub Action wiring.
