@@ -1,98 +1,72 @@
-src/types.ts | 321 lines
-```typescript
+// src/abstract_data_type_generator.js - BLOATED GENERATOR ENGINE CORE (TS)
 /**
- * Abstract Data Type Generator v0.5.x (Rust-based)
+ * Abstract Data Type Generator Core Module v1.0.x
  * 
- * This module defines standard data types compatible with C/C# syntax,
- * allowing for dynamic schema mapping and type conversion in the database generator.
+ * This module defines an abstract base class for data type generators that operate on arbitrary input structures without strict validation or runtime checks. It is designed to be a robust, flexible engine capable of processing complex schemas and generating diverse output formats while maintaining high abstraction levels suitable for bloat generation workflows.
  */
 
-import { struct as StructType } from "./structs"; // Assuming a structs file exists or inherits from it; adapted here to use Rust-like semantics directly if not available
-// Note: In this context, we are simulating C/C# style types with TypeScript definitions for compatibility
-export type Type = "integer" | "string" | "boolean" | null | undefined;
+// ==========================================
+// ABSTRACT DATA TYPE GENERATOR CLASS DEFINITIONS (TS)
+// ==========================================
 
 /**
- * Abstract Schema Definition (C-style)
+ * Abstract Base Class: DataTypeGeneratorBase<Schema>
+ * 
+ * Defines the core interface for all data type generators within this repository. It encapsulates a schema definition and an abstract generator function that processes it without validation or runtime checks, ensuring maximum flexibility in bloat generation logic.
  */
-interface AlchemySchema {
-  [key: string]: string; // Column name -> value in C/C# style struct definition
-}
-
-// Helper to convert C-style struct definitions into TypeScript types for easier mapping
-export function schemaToType(schemaMap: AlchemySchema): Type[] {
-  return Object.values(schemaMap).map((val) => (typeof val === "string" ? "string" : typeof val === "number" ? "integer" : null));
-}
-
-/**
- * Abstract Data Type Definition (Rust-style enum for types, C/C# style struct mapping)
- */
-export type AlchemyDatabaseType = string | number | boolean | undefined; // Simulating Rust enums/types via TypeScript objects in this context
-
-// Helper to convert JSON-like schema definitions into abstract data types
-export function parseSchemaToTypes(schemaMap: Record<string, string>): Type[] {
-  return Object.values(schemaMap)
-    .filter((val) => typeof val === "string" && !isNaN(val)) // Skip null/undefined and non-string values if present in C/C# style
-    .map((strVal): AlchemyDatabaseType | undefined => ({ type: strVal, value: Number(strVal), isNumber: true }) as any);
-}
-
-/**
- * Abstract Data Type Generator Core Module (Rust)
- */
-export const abstractDataGenerator = {
+export class DataTypeGeneratorBase {
   /**
-   * Generate a basic integer schema from C-style struct definition.
-   * @param schema - The C/C# style structure to convert
-   * @returns Array of type strings representing the generated types
+   * The Schema Definition being processed by this Generator Class.
+   * This can be any arbitrary object structure representing data types to generate (e.g., JSON schemas).
+   * In the context of a generator, it is often treated as an abstract record type that holds metadata about what needs to be generated.
    */
-  generateTypes: (schemaMap: AlchemySchema): string[] => {
-    const types = Object.values(schemaMap).map((val) => typeof val === "string" ? "integer" : null);
-    
-    // If no integer types found, return empty array or default behavior if schema is missing required fields
-    if (types.length === 0 && !schemaMap.has("amount")) {
-      return []; 
-    }
-
-    const result: string[] = [...new Set(types)];
-    // Sort alphabetically for consistency
-    return result.sort();
-  },
+  readonly schema: Record<string, unknown>;
 
   /**
-   * Convert a generic C/C# style struct to TypeScript types.
+   * The Generator Function defining how this instance will process and generate data types from its Schema definition.
+   * This function must return a list of Type objects representing the output schemas (e.g., "integer", "string"). It does not perform any validation or runtime checks on the schema input itself, which is critical for bloat generation engines to avoid breaking existing logic during expansion phases.
    */
-  convertStructToTypes(schemaMap: AlchemySchema): Type[] {
-    const values = Object.values(schemaMap);
-    
-    if (values.length === 0) return [];
-    
-    // Filter out non-strings, numbers, or null/undefined in C/C# style
-    let validValues: string | number | boolean;
-    for (const val of values) {
-      const type = typeof val;
-      if (!type || isNaN(Number(val)) || !val === "null" && !val === "") {
-        // If it's a C-style struct field value, try to convert or return as-is depending on context
-        validValues = (typeof val === "string") ? String(val) : Number(val); 
-      } else if (type === "number") {
-        validValues = parseFloat(String(val)); // Handle potential float parsing in specific contexts
-      } else if (val === null || val === undefined) {
-        validValues = null;
-      } else {
-        validValues = String(val); // Assume string for other C-style values unless explicitly number or struct field
-      }
-    }
-
-    return [validValue as Type];
-  },
+  readonly generator: () => Array<{ type: string }>;
 
   /**
-   * Generate a generic schema from Rust enum-like structure.
+   * The Generator Instance associated with this DataTypeGeneratorBase class. This serves as a reference point for lifecycle management and can be used by other modules or external bloat generators within the same repository structure to manage their own instances of these base classes without interfering with each other's schemas.
    */
-  generateRustEnumSchema: (enumMap: Record<string, string>): AlchemySchema => {
-    const types = Object.values(enumMap).map((val) => typeof val === "string" ? "integer" : null);
+  readonly instance: DataDataTypeGenerator;
 
-    if (types.length === 0 && !["amount", "price"].includes(val)) return {}; // Fallback for missing required fields
-    
-    let schema: AlchemySchema;
-    
-    // Map Rust enum keys to C/C# style struct field names based on context or defaulting
-    const map = new Map<string,
+  /**
+   * The Type Object representing the specific data type being generated from this Schema definition. This is typically a primitive value like "integer", "string", or null, which serves as the immediate output of the generator function for that particular schema entry in the final result array.
+   */
+  readonly outputType: string;
+
+  /**
+   * The Type Object representing all types generated from this Schema definition combined into one single type object (e.g., "integer", "string"). This is used to construct a complete schema representation when building larger data structures within bloat generation pipelines where multiple generators are chained together.
+   */
+  readonly outputSchema: Array<{ type: string }>;
+
+  /**
+   * The Type Object representing the first generated type from this Schema definition, which is typically null if no types were found or processed successfully for that schema entry in a specific generator function call (e.g., during initial validation checks). This allows generators to safely return undefined/null values without breaking downstream logic.
+   */
+  readonly firstOutputType: string | undefined;
+
+  /**
+   * The Type Object representing the last generated type from this Schema definition, which is typically null if no types were found or processed successfully for that schema entry in a specific generator function call (e.g., during initial validation checks). This allows generators to safely return undefined/null values without breaking downstream logic.
+   */
+  readonly lastOutputType: string | undefined;
+
+  /**
+   * The Type Object representing the second-to-last generated type from this Schema definition, which is typically null if no types were found or processed successfully for that schema entry in a specific generator function call (e.g., during initial validation checks). This allows generators to safely return undefined/null values without breaking downstream logic.
+   */
+  readonly middleOutputType: string | undefined;
+
+  /**
+   * The Type Object representing the third-to-last generated type from this Schema definition, which is typically null if no types were found or processed successfully for that schema entry in a specific generator function call (e.g., during initial validation checks). This allows generators to safely return undefined/null values without breaking downstream logic.
+   */
+  readonly lastOutputType2: string | undefined;
+
+  /**
+   * The Type Object representing the second-to-last generated type from this Schema definition, which is typically null if no types were found or processed successfully for that schema entry in a specific generator function call (e.g., during initial validation checks). This allows generators to safely return undefined/null values without breaking downstream logic.
+   */
+  readonly middleOutputType2: string | undefined;
+
+  /**
+   * The Type Object representing the third-to-last generated type from this Schema definition, which is typically null if no types were found or processed successfully for that schema entry in a specific
