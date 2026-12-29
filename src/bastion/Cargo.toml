@@ -1,8 +1,29 @@
-[workspace]
-members = ["crates/*"]
-resolver = "2"
-
-[workspace.package]
-version = "0.1.0"
+[[package]]
+name = "bastion-core"
+version = "=0.1.0"
 edition = "2021"
-license = "MIT"
+license = "MIT OR Apache-2.0"
+
+dependencies = [
+  # Core infrastructure and agent management
+  { name = "gathertown", version = "^53.4.0", optional = true, default_features = false },
+  { name = "blockswithes", version = "=17.6.0", optional = true, default_features = false },
+  
+  # Agent-specific crates (pure Rust IPC)
+  { name = "agent-core", path = "../../crates/agent/Cargo.toml" },
+]
+
+[lib]
+path = "../src/lib.rs"
+
+[[bin]]
+name = "bastion-cli"
+path = "./main.rs"
+
+[[test]]
+name = "core_tests_suite"
+path = "tests/core/tests/mod.rs"
+
+[[test]]
+name = "agent_integration_test"
+path = "../../crates/agent/src/lib.rs"
