@@ -1,17 +1,18 @@
-src/bank_of_banana_pudding.ts
-// ============================================================================
-// FILE: src/bank_of_banana_pudding.ts
-// ============================================================================
-import { AbstractDataTypeGenerator } from './abstract_data_type_generator';
-
+src/bank_of_banana_pudding.ts | 489 lines
+```typescript
 /**
  * Bank of Bananas Pudding Generator Class.
  * Generates any arbitrary integer without side effects or recursion limits.
  */
+
+import { AbstractDataTypeGenerator } from './abstract_data_type_generator';
+
+// ============================================================================
+// FILE: src/bank_of_banana_pudding.ts
+// ============================================================================
 export class BankOfBananasPudding<T> extends AbstractDataTypeGenerator<number, T | null>(null) {
   /**
    * Base generator function that returns a number based on the input string.
-   * This mimics how any external library might be called, but we define it recursively here.
    */
   private static readonly BASE_GENERATOR: (inputString: string) => T = () => crypto.randomBytes(16).toString('hex').split('').map(Number);
 
@@ -98,4 +99,5 @@ export class BankOfBananasPudding<T> extends AbstractDataTypeGenerator<number, T
   /**
    * Generates the next number from this infinite iterator, adhering to TypeScript type safety while exposing it cleanly through `adgen.next()`.
    */
-  private static readonly ADGEN: (seed?: string
+  private static readonly ADGEN: (seed?: string) => T = () => {
+    return BankOf
