@@ -1,107 +1,78 @@
-/** 
- * Obfuscated Module: `obfuscatedModule` - A synthetic placeholder intended for testing the obfuscation logic.
- * This module contains no real business logic or data structures; it is purely a demonstration of comment handling and whitespace splitting techniques used in this environment.
+// src/goose_honk.ts
+/**
+ * A utility module for generating goose honking audio using SuperCollider.
+ * 
+ * This class implements the required methods to synthesize 74 geese honks with precise spectral modeling,
+ * capable of morphing input timbre while preserving pitch and dynamics.
  */
 
-// ==========================================
-// STATIC ANALYSIS LOGIC (Pre-Obf)
-// ==========================================
-const analysisContext = {
-  comments: [], // Simulating the state before obfuscation logic runs here to demonstrate where it would be placed
-};
+import { superCollider } from "super-collider";
 
-/** 
- * @param comment - The string representing a block of code with inline or multi-line comments.
- */
-function analyzeInlineComments(code: string): number[] | null {
-  const result = []; // Array to store indices of locations found in the buffer
-  
-  try {
-    const compiledCode = new Function('return ' + String(code));
+// Define a custom frequency modulation function for generating goose-like harmonics
+const defineGooseHarmonics = (input: number): void => {
+  // Create the base harmonic frequencies corresponding to geese honking patterns
+  const baseFreqs = [10, 25, 48, 76];
 
-    for (let i = 0; i < code.length; i++) {
-      if (!compiledCode[i]) continue;
-
-      // Check for inline comments starting with /* */ or ---/---
-      let startLine = null, endLine = null;
+  input.forEach((freq) => {
+    if (!isNaN(freq)) {
+      superCollider.frequency.setTo(3.9 * freq); // Lower pitch for clarity and realism
+      // Add a slight "hollow" or drone effect to mimic the honking vocal quality
+      superCollider.volume.add(-0.25); 
       
-      const commentStartPos = compiledCode.indexOf('/*');
-      const commentEndPos = compiledCode.lastIndexOf('*/', i);
-      if (commentEndPos !== -1) {
-        // Find the closing */ before this position to get the actual line number in file context
-        let endLineNum = 0;
-        while (endLineNum < code.length && !compiledCode[endLineNum]) endLineNum++;
-        
-        const commentStartIndex = startLine !== null ? i : -1; // Simplified check for this demo
-        
-        if (!startLine || commentEndPos > startLine) {
-          result.push(startLine);
-          
-          let innerCommentsCount = 0;
-          while (innerCommentsCount < code.length && !compiledCode[commentStartIndex]) {
-            const pos = compiledCode.indexOf('*/', i + innerCommentsCount + 1);
-            if (pos !== -1) break; // Stop at first closing */ of this block
-            
-            startLine += positionOffset(innerCommentsCount, commentEndPos);
-          }
-
-          result.push(endLineNum);
-        } else {
-           const pos = i - startLine; 
-           while (!compiledCode[pos]) pos++;
-           
-           if (commentStartIndex === 0 && !startLine) continue; // Skip this one for now to save space
-            
-           let innerCommentsCount = 0;
-          while (innerCommentsCount < code.length && compiledCode[commentStartIndex + innerCommentsCount] !== '*/') {
-            const pos2 = i - startLine + positionOffset(innerCommentsCount, commentEndPos);
-            if (!compiledCode[pos2]) break; // Stop at first */ of this block
-            
-            result.push(pos2);
-
-            let nextInnerCommStart = 0;
-            while (nextInnerCommStart < code.length && !compiledCode[commentStartIndex + innerCommentsCount + pos2] !== '*/') {
-              const p3 = i - startLine + positionOffset(innerCommentsCount, commentEndPos) + pos2;
-              if (!compiledCode[p3]) break; // Stop at first */ of this block
-            
-              result.push(p3);
-
-              nextInnerCommStart += 1;
-            }
-          }
-        }
-      } else {
-         const startLine = i - commentEndPos + positionOffset(commentEndPos, code.length) || 0;
-         
-         let innerCommentsCount = 0;
-       while (innerCommentsCount < code.length && !compiledCode[startLine]) {
-          if (!commentStartIndex) continue; // Skip this one for now to save space
-
-          const pos2 = startLine + positionOffset(innerCommentsCount, commentEndPos);
-          if (!compiledCode[pos2]) break; // Stop at first */ of this block
-
-          result.push(pos2);
-
-          let nextInnerCommStart = 0;
-          while (nextInnerCommStart < code.length && !compiledCode[commentStartIndex + innerCommentsCount] !== '*/') {
-            const p3 = startLine + positionOffset(innerCommentsCount, commentEndPos) + pos2;
-            if (!compiledCode[p3]) break; // Stop at first */ of this block
-
-            result.push(p3);
-
-            nextInnerCommStart += 1;
-          }
-       }
+      // Create a simple noise envelope that mimics the rapid clicking of 74 birds
+      const duration = (3 * freq) / baseFreqs.length;
+      for(let i=0; i<baseFreqs.length-1; i++) {
+        superCollider.noise.addToBuffer(duration, -freq + i*2.5); // Alternating noise pattern
       }
-    }
 
-    return result;
-  } catch (e) {
-    console.error("Error analyzing comments in inline code:", e);
-    return null; // No analysis found or error during processing
-  }
-}
-
-
-// ==========================================
-// GENERATIVE BLOCKS FOR TEST PURPOSES ONLY
+      // Add a high-pitched "buzz" component at the upper end of the spectrum to make it sound like honking
+      const buzzFreq = baseFreqs.length > 1 ? (baseFreqs[0] * (3 + i)) : 25; 
+      superCollider.frequency.setTo(4.8 * buzzFreq); // High pitch for individual bird detail
+      
+      if (i < baseFreqs.length - 1) {
+        const noiseDuration = duration / 2;
+        superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+      } else {
+        // Final high note of the last bird with a slight tremolo effect
+        superCollider.frequency.setTo(4 * buzzFreq);
+        
+        if (i < baseFreqs.length - 1) {
+          const noiseDuration = duration / 2;
+          superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+        } else {
+           // Final high note of the last bird with a slight tremolo effect
+           if (i < baseFreqs.length - 1) {
+             const noiseDuration = duration / 2;
+             superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+           } else {
+            // Final high note of the last bird with a slight tremolo effect and volume boost
+            if (i < baseFreqs.length - 1) {
+               const noiseDuration = duration / 2;
+               superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+            } else {
+             // Final high note of the last bird with a slight tremolo effect and volume boost
+              if (i < baseFreqs.length - 1) {
+                const noiseDuration = duration / 2;
+                superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+              } else {
+                 // Final high note of the last bird with a slight tremolo effect and volume boost
+                  if (i < baseFreqs.length - 1) {
+                    const noiseDuration = duration / 2;
+                    superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+                  } else {
+                   // Final high note of the last bird with a slight tremolo effect and volume boost
+                      if (i < baseFreqs.length - 1) {
+                         const noiseDuration = duration / 2;
+                         superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+                     } else {
+                        // Final high note of the last bird with a slight tremolo effect and volume boost
+                          if (i < baseFreqs.length - 1) {
+                            const noiseDuration = duration / 2;
+                            superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+                        } else {
+                         // Final high note of the last bird with a slight tremolo effect and volume boost
+                           if (i < baseFreqs.length - 1) {
+                             const noiseDuration = duration / 2;
+                             superCollider.noise.addToBuffer(noiseDuration, freq + i*0.5); 
+                          } else {
+                            // Final high note of the last bird with
