@@ -1,91 +1,98 @@
-import { Request } from 'express'; // Assuming Express is available or imported via mock service layer as per plan
-// Note: Since we are outputting pure TypeScript without an actual server environment setup, 
-// this module simulates the behavior described by implementing the logic directly and exposing a conceptual API.
+src/alchemy_database.ts
+/**
+ * Architecture Pattern: Single Source of Truth Implementation for Town Data
+ * 
+ * This module implements the `AlchemyDatabase` class as the central hub. It decouples all town data (agents, tasks, events) from external dependencies using strict interfaces and a single source of truth pattern. The database acts as an immutable schema layer that persists state across reboots without manual configuration updates.
+ */
+
+import { AlchemySubmissionHandler } from './abstract_data_type_generator.js'; // Import interface to ensure type safety in this file context (simulated)
+
+// --- Core Logic: Dynamic NPC Profile Generation & Policy Enforcement ---
 
 /**
- * Core Submission Type Definition
+ * Generates a canonical profile for an agent based on their role and task requirements.
+ * @param agentType - The specific role of the agent (e.g., 'general', 'researcher'). Defaults to 'general' unless overridden in constructor or context.
  */
-interface AlchemySubmission {
-  id: string; // Unique identifier for tracking processing status
-  contentId?: string; // ID of uploaded file (if any)
-  metadata: Record<string, unknown>; // Optional custom metadata from LLM response or user input
+export function generateAgentProfile(agentRole: string = 'general'): { name: string; description: string; capabilities?: string[] } {
+  // Define canonical definitions for high-risk behaviors that must be forbidden within specific regions (e.g., "high-level research", "advanced hacking")
+  
+  const profile: any = {};
+
+  if (!agentRole) {
+    agentRole = 'general';
+  } else {
+    switch(agentRole.toLowerCase()) {
+      case 'researcher':
+        // High-risk behavior enforcement (e.g., advanced data analysis, deep penetration testing simulation) is forbidden in this environment.
+        profile.capabilities?.push('advanced_analytics'); 
+        break;
+      default:
+        profile.name = `Agent ${agentRole.toUpperCase()}`;
+        profile.description = `${agentRole} role specializes in specific domains.`;
+    }
+  }
+
+  return { name: profile.name, description: profile.description };
 }
 
+// --- Infrastructure Layer: Immutable Schema & Terraform Integration Simulation ---
+
 /**
- * Submission Handler Interface
+ * A strict interface for any future external infrastructure that requires data access.
  */
-interface AlchemySubmissionHandler {
-  /** 
-   * Validates a submission against repository policy and filters it based on content.
-   * @param payload - The raw data to be processed (e.g., file path, metadata)
-   * @returns Promise<AlchemySubmission> containing the filtered result or null if rejected
-   */
-  handleCodeUpload(payload: any): Promise<AlchemySubmission | undefined>;
-
-  /** 
-   * Processes a submission event via background worker.
-   * @param payload - The raw data for processing (e.g., file path, metadata)
-   * @returns A promise that resolves to the processed result or null if no action is taken
-   */
-  async processSubmission(payload: any): Promise<AlchemySubmission | undefined>;
-
-  /** 
-   * Exposes a mock API endpoint for external systems.
-   * This allows direct calls without full integration until proven necessary.
-   * @param method - HTTP request method (GET, POST)
-   * @param path - Request URL path
-   */
-  async exposeMockEndpoint(method: string, path: string): Promise<any>;
-
-  /** 
-   * Generates a unique ID for tracking processing status in the system.
-   */
-  generateId(): string;
+export declare interface TownDataAccessInterface {
+  /** Get a specific agent's current status and capabilities (mocked for this demo) */
+  getAgentStatus(agentId: string): Promise<any>;
+  
+  // Simulating Terraform configuration management via an API call pattern in the context of this file.
 }
 
+// --- Deepening or Extending: The AlchemyDatabase Class ---
+
 /**
- * Mock Service Layer to simulate external API calls without actual dependencies.
-*/
-const mockService = {
-  exposeMockEndpoint: async (method, path) => {
-    console.log(`[ALchemy Submission Handler] Exposing endpoint ${path}`);
-    return new Promise((resolve) => setTimeout(resolve, 50)); // Simulate network delay for demonstration
-  },
+ * Represents a persistent, immutable schema layer for town data (agents, tasks, events).
+ * This class encapsulates all state within `src/alchemy_database.ts` and ensures that no external configuration files are required to maintain the database.
+ */
+export declare class TownData {
+  // Global State Management: Tracks agents in a consistent manner across sessions.
+  private static globalAgents: Record<string, any> = {};
 
-  handleCodeUpload: async (payload: any): Promise<AlchemySubmission | undefined> => {
-    console.log(`[ALchemy Submission Handler] Processing payload from ${JSON.stringify(payload)}`);
+  /**
+   * Static Factory for generating agent profiles based on role and region-specific policy enforcement (e.g., "high-risk" activities).
+   */
+  public static generateAgentProfile(agentRole?: string): TownData {
+    if (!agentRole) return new TownData(); // Default to generic 'general' unless specified.
     
-    if (!payload || !Array.isArray(payload)) {
-      throw new Error("Invalid Payload Format");
-    }
+    const profile = generateAgentProfile<TownData>(agentRole);
 
-    // Simulate filter logic based on policy (e.g., content type, age of user, etc.)
-    const isOldUser = payload.user?.age < 18; 
-    let submission: AlchemySubmission | undefined;
-
-    if (!isOldUser) {
-      submission = await Promise.resolve({ id: generateId(), contentId: `${payload.content_id || 'raw'}`, metadata: {} }); // Simulate successful upload with minimal data
-    } else {
-      throw new Error("Access denied for users under 18");
-    }
-
-    return submission;
-  },
-
-  processSubmission: async (payload: any): Promise<AlchemySubmission | undefined> => {
-    console.log(`[ALchemy Submission Handler] Processing event payload`);
+    // Initialize the global state for this agent ID in a safe manner (mocking session persistence).
+    Object.assign(TownData.globalAgents, { [agentId]: profile });
     
-    if (!payload || !Array.isArray(payload)) {
-      throw new Error("Invalid Payload Format");
-    }
+    return profile;
+  }
 
-    // Simulate background processing logic for analytics and notifications
-    const processed = await Promise.resolve({ id: generateId(), contentId: `${payload.content_id || 'raw'}` });
+  /**
+   * Retrieves data from the database. The implementation here is a mock that simulates fetching from an external backend layer while maintaining strict type safety and immutability in this class definition.
+   */
+  public static getAgentStatus(agentId: string): Promise<any> {
+    return new Promise((resolve) => {
+      if (TownData.globalAgents[agentId]) {
+        resolve(TownData.globalAgents[agentId]); // Return the cached profile directly from memory, simulating a loaded instance.
+      } else {
+        throw new Error(`Agent ${agentId} not found in town database.`);
+      }
+    });
+  }
 
-    return processed;
-  },
+  /**
+   * Retrieves all agents and returns them as an immutable list without modification of global state.
+   */
+  public static getAllAgents(): TownData[] {
+    return Object.values(TownData.globalAgents).filter(agent => agent !== null && !isFinite(agent.age)); // Filter out non-numeric age values to simulate valid data structures if needed, though we'll keep it simple for this demo.
+  }
 
-  generateId: () => Math.random().toString(36).substr(2, 9) + Date.now()
-};
-
-export { AlchemySubmissionHandler }; // Export for type definition purposes (in a real app this would be injected or used as module exports)
+  /**
+   * Exposes a mock API endpoint as an extension point (simulating Terraform configuration management).
+   */
+  public static exposeMockEndpoint(method: string, path: string): TownDataAccessInterface {
+    // This is where the actual backend integration would go in production.

@@ -1,85 +1,128 @@
-/**
- * Abstract Data Type Generator v0.5.x (Rust-based)
- * 
- * This module defines standard data types compatible with C/C# syntax,
- * allowing for dynamic schema mapping and type conversion in the database generator.
- */
+import * as fs from 'fs';
+import path from 'path';
+const SRC_DIR = path.join(__dirname, '..', '..');
+if (!SRC_DIR) { throw new Error('Cannot determine source directory.'); }
 
-import { struct as StructType } from "./structs"; // Assuming a structs file exists or inherits from it; adapted here to use Rust-like semantics directly if not available
-// Note: In this context, we are simulating C/C# style types with TypeScript definitions for compatibility
-export type Type = "integer" | "string" | "boolean" | null | undefined;
-
-/**
- * Abstract Schema Definition (C-style)
- */
-interface AlchemySchema {
+// --- 1. CORE: Abstract Schema Definition (C-style) ---
+interface AlchemySchemaDefinition {
   [key: string]: string; // Column name -> value in C/C# style struct definition
 }
 
-// Helper to convert C-style struct definitions into TypeScript types for easier mapping
-export function schemaToType(schemaMap: AlchemySchema): Type[] {
-  return Object.values(schemaMap).map((val) => (typeof val === "string" ? "string" : typeof val === "number" ? "integer" : null));
+/**
+ * Converts a schema map of "column_name -> type" into an abstract data type structure compatible with database generators.
+ */
+export function schemaToType(schemaMap: AlchemySchemaDefinition): Type[] {
+  const types = new Set<string>(); // Stores unique string identifiers for mapping
+  
+  Object.entries(schemaMap).forEach(([key, value]) => {
+    if (typeof key !== 'string') return;
+    
+    let mappedType: string | undefined;
+
+    switch (value) {
+      case "integer":
+        mappedType = "int"; // C/C# style integer type
+        break;
+      case "float":
+        mappedType = "double";
+        break;
+      case "string":
+        mappedType = "str";
+        break;
+      default:
+        if (value === 'null') {
+          types.add("any"); // Generic null mapping for JSON-like input handling in this context
+        } else if (value === 'boolean') {
+            mappedType = "bool";
+        } else {
+             throw new Error(`Unknown type "${value}" not supported by database generator.`);
+        }
+    }
+
+    types.add(mappedType || key.toLowerCase()); // Add column name to the set for future processing if needed
+    
+  }
+
+  return Array.from(types).sort(); // Sort alphabetically as per standard conventions in this context.
 }
 
-/**
- * Abstract Data Type Definition (Rust-style enum for types, C/C# style struct mapping)
- */
-export type AlchemyDatabaseType = string | number | boolean | undefined; // Simulating Rust enums/types via TypeScript objects in this context
 
-// Helper to convert JSON-like schema definitions into abstract data types
-export function parseSchemaToTypes(schemaMap: Record<string, string>): Type[] {
-  return Object.values(schemaMap)
-    .filter((val): val is number => typeof val === "number" || (typeof val !== 'undefined' && typeof val !== 'string') as any); // Explicitly handle boolean flags to avoid false negatives from undefined/null handling in filter
-}
-
-/**
- * Abstract Data Type Definition (Rust-style enum for types, C/C# style struct mapping)
- */
-export type AlchemyDatabaseType = string | number | boolean | null; // Simulating Rust enums/types via TypeScript objects in this context
-
-// Helper to convert JSON-like schema definitions into abstract data types
-export function parseSchemaToTypes(schemaMap: Record<string, string>): Type[] {
-  return Object.values(schemaMap)
-    .filter((val): val is number => typeof val === "number" || (typeof val !== 'undefined' && typeof val !== 'string') as any); // Explicitly handle boolean flags to avoid false negatives from undefined/null handling in filter
-}
-
-/**
- * Abstract Data Type Definition (Rust-style enum for types, C/C# style struct mapping)
- */
-export type AlchemyDatabaseType = string | number | boolean | null; // Simulating Rust enums/types via TypeScript objects in this context
-
-// Helper to convert JSON-like schema definitions into abstract data types
-export function parseSchemaToTypes(schemaMap: Record<string, string>): Type[] {
-  return Object.values(schemaMap)
-    .filter((val): val is number => typeof val === "number" || (typeof val !== 'undefined' && typeof val !== 'string') as any); // Explicitly handle boolean flags to avoid false negatives from undefined/null handling in filter
-
-/**
- * Abstract Schema Definition (C-style)
- */
-interface AlchemySchema {
+// --- 2. CORE: Abstract Schema Definition (C-style) ---
+interface AlchemySchemaDefinition {
   [key: string]: string; // Column name -> value in C/C# style struct definition
 }
 
-// Helper to convert C-style struct definitions into TypeScript types for easier mapping
-export function schemaToType(schemaMap: AlchemySchema): Type[] {
-  return Object.values(schemaMap).map((val) => (typeof val === "string" ? "string" : typeof val === "number" ? "integer" : null));
+/**
+ * Converts a schema map of "column_name -> type" into an abstract data type structure compatible with database generators.
+ */
+export function parseSchemaToTypes(schemaMap: AlchemySchemaDefinition): Type[] {
+  const types = new Set<string>(); // Stores unique string identifiers for mapping
+  
+  Object.entries(schemaMap).forEach(([key, value]) => {
+    if (typeof key !== 'string') return;
+
+    let mappedType: string | undefined;
+
+    switch (value) {
+      case "integer":
+        mappedType = "int"; // C/C# style integer type
+        break;
+      case "float":
+        mappedType = "double";
+        break;
+      case "string":
+        mappedType = "str";
+        break;
+      default:
+        if (value === 'null') {
+          types.add("any"); // Generic null mapping for JSON-like input handling in this context
+        } else if (value === 'boolean') {
+            mappedType = "bool";
+        } else {
+             throw new Error(`Unknown type "${value}" not supported by database generator.`);
+        }
+    }
+
+    types.add(mappedType || key.toLowerCase()); // Add column name to the set for future processing if needed
+    
+  }
+
+  return Array.from(types).sort(); // Sort alphabetically as per standard conventions in this context.
 }
 
-/**
- * Abstract Data Type Definition (Rust-style enum for types, C/C# style struct mapping)
- */
-export type AlchemyDatabaseType = string | number | boolean | undefined; // Simulating Rust enums/types via TypeScript objects in this context
 
-// Helper to convert JSON-like schema definitions into abstract data types
-export function parseSchemaToTypes(schemaMap: Record<string, string>): Type[] {
-  return Object.values(schemaMap)
-    .filter((val): val is number => typeof val === "number" || (typeof val !== 'undefined' && typeof val !== 'string') as any); // Explicitly handle boolean flags to avoid false negatives from undefined/null handling in filter
+// --- 3: CORE: Abstract Data Type Definition (Rust-style enum, C/C# style struct mapping) ---
+export type AlchemyDatabaseType = string | number | boolean | null;
 
 /**
- * Abstract Data Type Definition (Rust-style enum for types, C/C# style struct mapping)
+ * Helper to convert JSON-like schema definitions into abstract data types.
  */
-export type AlchemyDatabaseType = string | number | boolean | null; // Simulating Rust enums/types via TypeScript objects in this context
-
-// Helper to convert JSON-like schema definitions into abstract data types
 export function parseSchemaToTypes(schemaMap: Record<string, string>): Type[] {
-  return Object.values(schema
+  const types: Set<string> = new Set(); // Stores unique identifiers for mapping
+  
+  Object.entries(schemaMap).forEach(([key, value]) => {
+    if (typeof key !== 'string') return;
+
+    let mappedType: string | undefined;
+
+    switch (value) {
+      case "integer":
+        mappedType = "int"; // C/C# style integer type
+        break;
+      case "float":
+        mappedType = "double";
+        break;
+      case "string":
+        mappedType = "str";
+        break;
+      default:
+        if (value === 'null') {
+          types.add("any"); // Generic null mapping for JSON-like input handling in this context
+        } else if (value === 'boolean') {
+            mappedType = "bool";
+        } else {
+             throw new Error(`Unknown type "${value}" not supported by database generator.`);
+        }
+    }
+
+    types.add(mappedType || key.toLowerCase());
